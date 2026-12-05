@@ -501,7 +501,6 @@ body {
   --gy: 50%;
   position: relative;
   width: calc(27.5 * var(--u));
-  height: calc(19.6 * var(--u));
   padding: calc(1.4 * var(--u));
   border-radius: calc(0.3 * var(--u));
   background: var(--color-card);
@@ -518,65 +517,62 @@ body {
   background: radial-gradient(calc(22 * var(--u)) circle at var(--gx) var(--gy), rgba(255, 225, 190, 0.09), transparent 70%);
 }
 .fcard .t {
-  font-size: calc(0.92 * var(--u));
+  font-size: max(15px, calc(0.92 * var(--u)));
   font-weight: 500;
 }
 .fcard .d {
-  font-size: calc(0.68 * var(--u));
-  color: var(--color-card-muted);
+  font-size: max(12px, calc(0.68 * var(--u)));
+  color: #c9b7ad;
 }
 .fcard .amt {
-  margin-top: calc(1.1 * var(--u));
-  font-size: calc(1.85 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  margin-top: calc(0.6 * var(--u));
+  font-size: max(30px, calc(2.4 * var(--u)));
+  line-height: 1;
   letter-spacing: -0.03em;
 }
 .fcard .badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4em;
-  padding: 0.25em 0.6em;
+  padding: 0.3em 0.6em;
   background: var(--color-maroon);
   font-family: var(--font-mono);
-  font-size: calc(0.62 * var(--u));
+  font-size: max(11px, calc(0.62 * var(--u)));
+  letter-spacing: 0;
 }
-.fcard .tiles {
-  position: absolute;
-  top: calc(1.4 * var(--u));
-  right: calc(1.4 * var(--u));
-  display: flex;
-  gap: calc(0.3 * var(--u));
+/* Risk bar: orange fill on a faint track, readable at any width. */
+.fcard .bar {
+  margin-top: calc(0.8 * var(--u));
+  height: max(6px, calc(0.42 * var(--u)));
+  background: rgba(239, 230, 216, 0.16);
 }
-.fcard .tiles > * {
-  height: calc(1.75 * var(--u));
-  min-width: calc(1.75 * var(--u));
-  display: grid;
-  place-items: center;
-  font-size: calc(0.62 * var(--u));
+.fcard .bar i {
+  display: block;
+  height: 100%;
+  background: var(--color-orange);
+  animation: grow 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.5s both;
 }
-.fcard .legend {
-  font-size: calc(0.62 * var(--u));
-  line-height: 1.9;
-}
-.fcard .legend i {
-  display: inline-block;
-  width: calc(0.45 * var(--u));
-  height: calc(0.45 * var(--u));
-  margin-right: 0.5em;
-  border-radius: 50%;
-  background: var(--color-cream);
-}
-.donut {
-  width: calc(6.8 * var(--u));
-  height: calc(6.8 * var(--u));
-}
-.donut .arc {
-  stroke-dasharray: var(--arc) 999;
-  animation: draw 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.5s both;
-}
-@keyframes draw {
+@keyframes grow {
   from {
-    stroke-dasharray: 0 999;
+    width: 0;
   }
+}
+.fcard .facts {
+  margin-top: calc(0.7 * var(--u));
+  font-size: max(13px, calc(0.74 * var(--u)));
+  line-height: 1.35;
+}
+.fcard .facts li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  padding: 0.25em 0;
+  border-top: 1px solid rgba(239, 230, 216, 0.14);
+}
+.fcard .facts b {
+  font-weight: 500;
+  color: var(--color-cream);
+  white-space: nowrap;
 }
 
 /* Mobile: the hero becomes a normal stacked flow */
@@ -661,13 +657,12 @@ body {
   }
   .cards {
     flex-direction: column;
-    align-items: center;
+    align-items: stretch;
     margin-top: calc(2 * var(--u));
+    padding: 0 calc(1.6 * var(--u));
   }
   .fcard {
-    width: calc(40 * var(--u));
-    height: calc(28 * var(--u));
-    font-size: 1.4em;
+    width: 100%;
   }
 }
 
@@ -783,7 +778,7 @@ body {
     display: none;
   }
   .h1 .w,
-  .donut .arc {
+  .fcard .bar i {
     animation: none;
   }
   *,

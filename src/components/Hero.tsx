@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Landing hero: circuit wires, chips, a phone mid-scam-call and two live cards. One rAF loop smooths
+ * Landing hero: circuit wires, chips, a phone mid-scam-call and two fact cards. One rAF loop smooths
  * the pointer (or an idle drift) and writes --px/--py, which every layer reads in CSS.
  */
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
@@ -299,76 +299,36 @@ export default function Hero() {
 
       <div ref={cardsRef} className="cards" aria-label="Key numbers">
         <article className="fcard">
-          <p className="t">Scam risk</p>
-          <p className="d">Real PauseLine call · 5 Dec 2026</p>
-          <div className="tiles" aria-hidden="true">
-            <span className="bg-cream text-ink">◷</span>
-            <span className="bg-maroon">▮▮</span>
-            <span className="bg-maroon px-[0.6em]">Live ⌄</span>
+          <p className="t">Sample scam call, scored live</p>
+          <p className="amt">
+            {sample.risk}% <span className="badge">▲ {sample.verdict}</span>
+          </p>
+          <div className="bar" role="meter" aria-label="Scam risk" aria-valuemin={0} aria-valuemax={100} aria-valuenow={sample.risk}>
+            <i style={{ width: `${sample.risk}%` }} />
           </div>
-          <p className="amt">{sample.risk}%</p>
-          <span className="badge">▲ {sample.verdict}</span> <span className="d">flagged by instant checks</span>
-          <div className="mt-[calc(0.9*var(--u))] flex items-center" style={{ gap: u(1.2) }}>
-            <Donut pct={sample.risk} />
-            <ul className="legend">
-              {sample.tactics.slice(0, 3).map((t) => (
-                <li key={t.id}>
-                  <i />
-                  {t.label}
-                </li>
-              ))}
-            </ul>
-          </div>
+          <ul className="facts">
+            {sample.tactics.slice(0, 3).map((t) => (
+              <li key={t.id}>{t.label}</li>
+            ))}
+          </ul>
         </article>
         <article className="fcard">
           <p className="t">Lost to digital arrest</p>
           <p className="d">India, 2024 · MHA data</p>
-          <div className="tiles" aria-hidden="true">
-            <span className="bg-cream text-ink">◷</span>
-            <span className="bg-maroon">▮▮</span>
-            <span className="bg-maroon px-[0.6em]">2024 ⌄</span>
-          </div>
           <p className="amt">₹1,918 cr</p>
-          <span className="badge">▲ 70–80%</span> <span className="d">recovered if reported within 2 h</span>
-          <div className="mt-[calc(0.9*var(--u))] flex items-center" style={{ gap: u(1.2) }}>
-            <Donut pct={75} />
-            <ul className="legend">
-              <li>
-                <i />
-                Skype IDs blocked: 1,700+
-              </li>
-              <li>
-                <i />
-                WhatsApp numbers blocked: 59,000
-              </li>
-              <li>
-                <i />
-                Helpline after a loss: 1930
-              </li>
-            </ul>
-          </div>
+          <ul className="facts">
+            <li>
+              Skype IDs blocked <b>1,700+</b>
+            </li>
+            <li>
+              WhatsApp numbers blocked <b>59,000</b>
+            </li>
+            <li>
+              Lost money? Call within 2 h <b>1930</b>
+            </li>
+          </ul>
         </article>
       </div>
     </section>
-  );
-}
-
-function Donut({ pct }: { pct: number }) {
-  const c = 2 * Math.PI * 40;
-  return (
-    <svg className="donut shrink-0" viewBox="0 0 100 100" aria-hidden="true">
-      <circle cx="50" cy="50" r="40" fill="none" stroke="#efe6d8" strokeWidth="11" />
-      <circle
-        className="arc"
-        cx="50"
-        cy="50"
-        r="40"
-        fill="none"
-        stroke="#8d8784"
-        strokeWidth="11"
-        transform="rotate(-90 50 50)"
-        style={{ "--arc": `${((pct / 100) * c).toFixed(1)}` } as React.CSSProperties}
-      />
-    </svg>
   );
 }
