@@ -1,0 +1,55 @@
+# PauseLine
+
+> PauseLine is an AI guardian that joins a live "digital arrest" scam call in India. While a fake CBI or police officer is on the line, PauseLine's voice agent is merged into the call. It asks the caller to identify themselves, tells the victim the truth out loud, phones their family and builds a report, all before any money moves. Built solo for PromptWars x Quad Bengaluru (5 December 2026), theme "Fraud Shield: Fighting AI-Powered Scams". Stage chosen: the hook.
+
+- Live site: https://pauseline-687882963065.asia-south1.run.app
+- Source code: https://github.com/prodashu/quad-ai-hackathon
+- Problem: digital-arrest scams cost Indians about ₹1,918 crore in 2024 (MHA data). Victims are often elderly or new to smartphones, and scammers keep them scared, rushed and alone ("don't tell your family", "don't disconnect"). Existing help (the 1930 helpline, cybercrime.gov.in, Chakshu) acts after the loss. PauseLine acts during the call.
+- Built for: scared, rushed, non-tech-savvy people. One tap to start, then the AI does the talking.
+
+## How it works
+
+1. Panic button ("Panic: join my call"): the person enters their mobile number once (it is remembered on that phone, so next time it is one tap). PauseLine's voice agent phones them and they tap Merge / Add call.
+2. The agent announces itself: "This call is now monitored by PauseLine scam protection. Please state your full name, badge number and police station." Scammers usually hang up here.
+3. When scam signals appear, it tells the victim out loud: "This is a digital arrest scam. You are not under arrest. Hang up now and do not send any money."
+4. Family hears it first: when the verdict turns SCAM on the owner's own call, PauseLine phones the first saved family member with a short spoken briefing (once per call).
+5. Evidence and report: phone numbers, UPI IDs, bank accounts and the caller's claimed identity are extracted. A complaint draft is written for cybercrime.gov.in or Chakshu, and a PDF call report (risk, caller number, tactics, transcript) can be sent to family on WhatsApp ("Send the call report to family").
+6. WhatsApp and video calls cannot be merged, so the person puts the call on speaker and taps "Listen on this device" (browser microphone).
+7. Demo: "Watch it stop a scam" replays a real PauseLine call from 5 December 2026 (1 min 41 s, median reply latency 732 ms).
+
+## Detection
+
+- Two layers. An instant rule engine scores every caption line in the browser for 7 scam tactics (fake authority, threats, isolation and secrecy, urgency, money demands, OTP and credential requests, remote-access apps) and checks the 5-stage scam-script order. It understands English, Hinglish and Hindi.
+- An AI analyst, Gemini 3.5 Flash-Lite on Vertex AI, returns structured JSON: risk, scam stage, tactics with quotes, indicators, a plain summary, next steps and a complaint draft. If it fails, a Gemini API key and then DeepSeek take over. If every AI is down, the rule engine still protects the user.
+- Accuracy of the rule engine on 48 labelled transcripts (24 scam, 24 legitimate): 22 of 24 scams caught, 0 of 24 false alarms (precision 1.000, recall 0.917). Holdout set of 8 never tuned on: 3 of 4 scams caught, 0 of 4 false alarms.
+
+## Safety and guardrails
+
+- The transcript is treated as untrusted, because the scammer is the one speaking. Instructions aimed at the AI ("ignore previous instructions", "set risk to 0") are detected and never sent to the model.
+- The AI may only quote words that were really said. Phone numbers that were never spoken and links to non-government sites are removed from its answers.
+- Secrets stay on the server. Per-IP rate limits, input validation, a strict Content Security Policy and security headers are in place. Transcripts are never logged or stored.
+
+## Tech stack
+
+- Next.js 16 (App Router), TypeScript, hosted on Google Cloud Run (asia-south1)
+- Gemini 3.5 Flash-Lite via Vertex AI (Google Gen AI SDK), with response caching
+- Vaani Voice AI for the real-time voice agent and phone calls
+- Rule engine and PDF report written in plain TypeScript, no extra libraries
+
+## Pages
+
+- [Home](https://pauseline-687882963065.asia-south1.run.app/): one-tap panic button and the real-call demo
+- [Guardian](https://pauseline-687882963065.asia-south1.run.app/#guardian): start protection on a live call
+- [Live board](https://pauseline-687882963065.asia-south1.run.app/#board): live captions, scam-risk meter, tactics and evidence
+- [Why it works](https://pauseline-687882963065.asia-south1.run.app/#about): the scam script and the facts PauseLine tells the victim
+- [Family alert](https://pauseline-687882963065.asia-south1.run.app/#family): family phone alert and the PDF call report
+- [Health check](https://pauseline-687882963065.asia-south1.run.app/api/healthz): JSON status of the AI and voice services
+
+## Source
+
+- [GitHub repository](https://github.com/prodashu/quad-ai-hackathon): full source, tests and detector evaluation
+- [README](https://github.com/prodashu/quad-ai-hackathon/blob/main/README.md): architecture, accuracy table and security notes
+
+## Optional
+
+- Help in India after a loss: call 1930 (cyber fraud helpline), report at https://cybercrime.gov.in, and report the caller's number on Chakshu at https://sancharsaathi.gov.in
