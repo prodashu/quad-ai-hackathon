@@ -15,7 +15,8 @@
 4. Family hears it first: when the verdict turns SCAM on the owner's own call, PauseLine phones the first saved family member with a short spoken briefing (once per call).
 5. Evidence and report: phone numbers, UPI IDs, bank accounts and the caller's claimed identity are extracted. A complaint draft is written for cybercrime.gov.in or Chakshu, and a PDF call report (risk, caller number, tactics, transcript) can be sent to family on WhatsApp ("Send the call report to family").
 6. WhatsApp and video calls cannot be merged, so the person puts the call on speaker and taps "Listen on this device" (browser microphone).
-7. Demo: "Watch it stop a scam" replays a real PauseLine call from 5 December 2026 (1 min 41 s, median reply latency 732 ms).
+7. Already lost something? A recovery checklist: the person taps what they lost (money, an OTP or password, Aadhaar/PAN/bank details, a remote-access app, photos or video, WhatsApp or SIM) and gets one ordered plan (do this now, today, this week) with tap-to-call 1930 and official links (cybercrime.gov.in, Chakshu, myAadhaar, StopNCII.org, RBI complaints). Progress is saved on the phone.
+8. Demo: "Watch it stop a scam" replays a real PauseLine call from 5 December 2026 (1 min 41 s, median reply latency 732 ms).
 
 ## Detection
 
@@ -27,7 +28,7 @@
 
 - The transcript is treated as untrusted, because the scammer is the one speaking. Instructions aimed at the AI ("ignore previous instructions", "set risk to 0") are detected and never sent to the model.
 - The AI may only quote words that were really said. Phone numbers that were never spoken and links to non-government sites are removed from its answers.
-- Secrets stay on the server. Per-IP rate limits, input validation, a strict Content Security Policy and security headers are in place. Transcripts are never logged or stored.
+- Secrets stay on the server. Per-IP rate limits, input validation, a strict Content Security Policy and security headers are in place. Transcripts are never logged or stored on the server; the last call is saved only on the person's own phone, so a page refresh keeps it.
 
 ## Tech stack
 
@@ -43,6 +44,7 @@
 - [Live board](https://pauseline-687882963065.asia-south1.run.app/#board): live captions, scam-risk meter, tactics and evidence
 - [Why it works](https://pauseline-687882963065.asia-south1.run.app/#about): the scam script and the facts PauseLine tells the victim
 - [Family alert](https://pauseline-687882963065.asia-south1.run.app/#family): family phone alert and the PDF call report
+- [Recovery](https://pauseline-687882963065.asia-south1.run.app/#recover): what to do after a scam, step by step, for money, OTPs, ID documents, remote-access apps, photos and WhatsApp or SIM takeover
 - [Health check](https://pauseline-687882963065.asia-south1.run.app/api/healthz): JSON status of the AI and voice services
 
 ## Source

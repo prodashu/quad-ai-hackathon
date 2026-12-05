@@ -23,6 +23,9 @@ Stage chosen: **the hook**, the live "digital arrest" call, where a fake CBI or 
 6. **WhatsApp and video calls.** These can't be merged, so the person puts the call on speaker and taps **Listen on this device**. PauseLine then listens through the browser microphone.
 7. **Real-call demo.** "Watch it stop a scam" replays a real PauseLine call from 5 Dec 2026 (Vaani call `outbound-1796450467-12c1d775`, 1 min 41 s, median reply latency 732 ms). It was a fake-police "digital arrest" over WhatsApp video, and the rule engine scores it 92% SCAM.
 
+8. **Already lost something? Recovery checklist.** Tap what was lost (money, an OTP or password, Aadhaar/PAN/bank details, a remote-access app, photos or video, WhatsApp or SIM). PauseLine merges the right steps into one ordered plan (do this now, today, this week) with tap-to-call 1930 and official links. The steps are fixed, checked text in [src/lib/recovery.ts](src/lib/recovery.ts), never AI-written, so no number or link can be invented. Progress is saved on the phone.
+9. **A refresh never loses the call.** The board (captions, analysis, caller number) is saved on the device. Reloading during a phone call reconnects to the same caption stream within 30 minutes and skips lines already shown; the family is never phoned twice.
+
 ## Detector accuracy
 
 `node scripts/eval-detector.ts` scores the rule engine on 48 labelled transcripts (24 scam, 24 legitimate, English, Hinglish and Hindi) in `test/fixtures/scam-corpus.json`:
@@ -69,7 +72,7 @@ flowchart LR
 - Input validation: Indian mobile numbers normalised to E.164, names stripped to letters (blocks prompt injection into the voice persona), transcript ≤ 20,000 chars, body ≤ 64 KB.
 - Per-IP rate limits: 40 analyses/min, 6 calls per 10 min. The IP is the last `X-Forwarded-For` hop (the one Cloud Run adds).
 - Headers: CSP (`connect-src` limited to self and Vaani), `nosniff`, HSTS, `frame-ancestors 'none'`, Permissions-Policy (microphone for self only), no `X-Powered-By`.
-- Transcripts are never logged or stored. Errors return a plain message, never a stack.
+- Transcripts are never logged or stored on the server. The last call and the recovery checklist are saved only in the browser on the person's own phone (localStorage), so a refresh keeps them. Errors return a plain message, never a stack.
 
 ## Design
 
