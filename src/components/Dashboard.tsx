@@ -7,7 +7,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type SubmitEvent } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { analyzeText, scoredText, verdictFor, type TacticHit, type Verdict } from "@/lib/rules";
+import { analyzeText, scoredText, verdictFor, STAGES, type TacticHit, type Verdict } from "@/lib/rules";
 import type { Analysis } from "@/lib/api";
 import { DEMO, DEMO_ID, type Speaker } from "@/lib/demo";
 import Asterisk from "./Asterisk";
@@ -44,7 +44,7 @@ export default function Dashboard() {
   const phaseRef = useRef<Phase>("idle");
   const linesRef = useRef<Line[]>([]);
   const cleanupRef = useRef<(() => void)[]>([]);
-  const an = useRef({ analyzing: false, dirty: false, lastAt: 0, timer: 0 as ReturnType<typeof setTimeout> | 0, seq: 0 });
+  const an = useRef({ analyzing: false, dirty: false, lastAt: 0, timer: 0 as ReturnType<typeof setTimeout> | 0, seq: 0, sig: "", len: 0 });
   const transcriptRef = useRef<HTMLOListElement>(null);
 
   const go = (p: Phase) => {
@@ -85,6 +85,12 @@ export default function Dashboard() {
     const a = an.current;
     if (!a.dirty || !linesRef.current.length) return;
     a.dirty = false;
+    // Free-tier gate: ask Gemini again only when the rule evidence changed (new tactic or stage) or 6+ new lines arrived.
+    const r = analyzeText(scoredText(linesRef.current.map((l) => `${l.speaker}: ${l.text}`)));
+    const sig = [...r.tactics.map((t) => t.id), ...r.stages].join();
+    if (a.lastAt && sig === a.sig && linesRef.current.length - a.len < 6) return;
+    a.sig = sig;
+    a.len = linesRef.current.length;
     a.analyzing = true;
     a.lastAt = Date.now();
     const seq = a.seq; // a new call bumps seq, so a late answer never overwrites the new board
@@ -146,6 +152,9 @@ export default function Dashboard() {
     an.current.seq += 1;
     clearTimeout(an.current.timer);
     an.current.dirty = false;
+    an.current.lastAt = 0;
+    an.current.sig = "";
+    an.current.len = 0;
     linesRef.current = [];
     setLines([]);
     setServer(null);
@@ -422,6 +431,21 @@ export default function Dashboard() {
         </Panel>
 
         <Panel tag="/Scam tactics detected/">
+          <p className="font-mono text-sm text-muted">Scam script · {local.stages.length}/5 stages</p>
+          <ol aria-label="Scam script stages" className="mt-2 mb-4 grid grid-cols-5 gap-1">
+            {STAGES.map((s, i) => {
+              const on = local.stages.includes(s.id);
+              return (
+                <li
+                  key={s.id}
+                  className={`px-1 py-2 text-center font-mono text-[0.6rem] uppercase leading-tight tracking-wider sm:text-[0.68rem] ${on ? "bg-maroon text-cream" : "bg-chip text-muted"}`}
+                >
+                  {i + 1}. {s.label}
+                  <span className="sr-only">{on ? " (seen)" : " (not yet)"}</span>
+                </li>
+              );
+            })}
+          </ol>
           {tactics.length === 0 ? (
             <p className="text-lg text-muted">None yet.</p>
           ) : (
