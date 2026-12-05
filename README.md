@@ -25,6 +25,7 @@ Stage chosen: **the hook**, the live "digital arrest" call, where a fake CBI or 
 
 8. **Already lost something? Recovery checklist.** Tap what was lost (money, an OTP or password, Aadhaar/PAN/bank details, a remote-access app, photos or video, WhatsApp or SIM). PauseLine merges the right steps into one ordered plan (do this now, today, this week) with tap-to-call 1930 and official links. The steps are fixed, checked text in [src/lib/recovery.ts](src/lib/recovery.ts), never AI-written, so no number or link can be invented. Progress is saved on the phone.
 9. **A refresh never loses the call.** The board (captions, analysis, caller number) is saved on the device. Reloading during a phone call reconnects to the same caption stream within 30 minutes and skips lines already shown; the family is never phoned twice.
+10. **Call history.** Every protected call (the last 20) is listed with its verdict, risk, caller and tactics. Tap Open to put any past call back on the board.
 
 ## Detector accuracy
 
@@ -72,7 +73,7 @@ flowchart LR
 - Input validation: Indian mobile numbers normalised to E.164, names stripped to letters (blocks prompt injection into the voice persona), transcript ≤ 20,000 chars, body ≤ 64 KB.
 - Per-IP rate limits: 40 analyses/min, 6 calls per 10 min. The IP is the last `X-Forwarded-For` hop (the one Cloud Run adds).
 - Headers: CSP (`connect-src` limited to self and Vaani), `nosniff`, HSTS, `frame-ancestors 'none'`, Permissions-Policy (microphone for self only), no `X-Powered-By`.
-- Transcripts are never logged or stored on the server. The last call and the recovery checklist are saved only in the browser on the person's own phone (localStorage), so a refresh keeps them. Errors return a plain message, never a stack.
+- Transcripts are never logged or stored on the server. The call history and the recovery checklist are saved only in the browser on the person's own phone (localStorage), so a refresh keeps them. Errors return a plain message, never a stack.
 
 ## Design
 

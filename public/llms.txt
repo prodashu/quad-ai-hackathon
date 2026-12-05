@@ -28,7 +28,7 @@
 
 - The transcript is treated as untrusted, because the scammer is the one speaking. Instructions aimed at the AI ("ignore previous instructions", "set risk to 0") are detected and never sent to the model.
 - The AI may only quote words that were really said. Phone numbers that were never spoken and links to non-government sites are removed from its answers.
-- Secrets stay on the server. Per-IP rate limits, input validation, a strict Content Security Policy and security headers are in place. Transcripts are never logged or stored on the server; the last call is saved only on the person's own phone, so a page refresh keeps it.
+- Secrets stay on the server. Per-IP rate limits, input validation, a strict Content Security Policy and security headers are in place. Transcripts are never logged or stored on the server; the call history (last 20 calls) is saved only on the person's own phone, so a page refresh keeps it.
 
 ## Tech stack
 

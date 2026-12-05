@@ -43,7 +43,21 @@ const input =
 
 const BOARD_KEY = "pauseline-board";
 const RESUME_MS = 30 * 60_000; // the server keeps a call's caption URL for 30 min
-type Board = { at: number; phase: "live" | "ended"; callId?: string; guard?: string; told: boolean; caller: string; lines: { speaker: Speaker; text: string }[]; server: Analysis | null };
+type Board = { at: number; id?: number; phase: "live" | "ended"; callId?: string; guard?: string; told: boolean; caller: string; lines: { speaker: Speaker; text: string }[]; server: Analysis | null };
+
+// Every protected call, kept on this device only (id = start time).
+const CALLS_KEY = "pauseline-calls";
+const MAX_CALLS = 20; // shortcut: oldest call dropped after 20, move to a server store if the owner needs more
+type Past = Board & { id: number; risk: number; tactics: string[] };
+const readCalls = (): Past[] => {
+  try {
+    const c = JSON.parse(localStorage.getItem(CALLS_KEY) ?? "[]");
+    return Array.isArray(c) ? c.filter((x) => x && typeof x.id === "number" && Array.isArray(x.lines)) : [];
+  } catch {
+    return [];
+  }
+};
+const when = (t: number) => new Date(t).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 export default function Dashboard() {
   const [phase, setPhase] = useState<Phase>("idle");
@@ -57,6 +71,8 @@ export default function Dashboard() {
   const [familyStatus, setFamilyStatus] = useState("");
   const [familyBusy, setFamilyBusy] = useState(false);
   const [members, setMembers] = useState<{ id: number; name: string; last4: string }[]>([]);
+  const [saved, setSaved] = useState<Past[]>([]); // call history on this phone
+  const [callKey, setCallKey] = useState(0); // start time of the call on the board; 0 = demo, not kept
 
   // Mutable call resources live in refs so event callbacks never read stale state.
   const phaseRef = useRef<Phase>("idle");
@@ -208,6 +224,8 @@ export default function Dashboard() {
     linesRef.current = [];
     setLines([]);
     setServer(null);
+    setCallKey(Date.now());
+    setSaved(readCalls()); // now includes the call that just ended
   }
 
   function endCall(message: string) {
@@ -218,11 +236,33 @@ export default function Dashboard() {
     scheduleAnalyze(true);
   }
 
+  /** Puts a saved call on the board: after a refresh, or opened from the call history. */
+  function showBoard(b: Board) {
+    const restored = b.lines.filter((l) => l && typeof l.text === "string").map((l, id) => ({ id, speaker: l.speaker, text: l.text }));
+    linesRef.current = restored;
+    setLines(restored);
+    setServer(b.server ?? null);
+    setCaller(b.caller ?? "");
+    familyToldRef.current = Boolean(b.told);
+    setCallKey(b.id ?? 0);
+    return restored;
+  }
+
+  function openCall(c: Past) {
+    if (phaseRef.current === "connecting" || phaseRef.current === "live") return;
+    resetBoard();
+    showBoard(c);
+    go("ended");
+    say(`Showing a past call from ${when(c.id)}, saved on this phone.`);
+    document.getElementById("board")?.scrollIntoView({ behavior: "smooth" });
+  }
+
   useEffect(() => stopResources, []);
 
   // A refresh keeps the call: restore the last board from this device, and rejoin a live phone call's captions.
   useEffect(() => {
     const restore = () => {
+      setSaved(readCalls());
       let b: Board | null = null;
       try {
         b = JSON.parse(localStorage.getItem(BOARD_KEY) ?? "null");
@@ -231,12 +271,7 @@ export default function Dashboard() {
       }
       // cleanupRef empty = no stream open (React dev mounts effects twice and the first stream was closed)
       if (!b || !Array.isArray(b.lines) || !b.lines.length || (phaseRef.current !== "idle" && cleanupRef.current.length)) return;
-      const restored = b.lines.filter((l) => l && typeof l.text === "string").map((l, id) => ({ id, speaker: l.speaker, text: l.text }));
-      linesRef.current = restored;
-      setLines(restored);
-      setServer(b.server ?? null);
-      setCaller(b.caller ?? "");
-      familyToldRef.current = Boolean(b.told);
+      const restored = showBoard(b);
       if (b.phase === "live" && b.callId && Date.now() - b.at < RESUME_MS) {
         setGuard(b.guard ?? "");
         replayRef.current = new Set(restored.map((l) => `${l.speaker}|${l.text}`));
@@ -260,6 +295,7 @@ export default function Dashboard() {
       }
       const board: Board = {
         at: Date.now(),
+        id: callKey || undefined,
         phase: phase === "live" ? "live" : "ended",
         callId: callIdRef.current || undefined,
         guard: guard || undefined,
@@ -269,10 +305,15 @@ export default function Dashboard() {
         server,
       };
       localStorage.setItem(BOARD_KEY, JSON.stringify(board));
+      if (callKey) {
+        const entry: Past = { ...board, id: callKey, callId: undefined, guard: undefined, risk, tactics: tactics.map((t) => t.label) };
+        const all = [entry, ...readCalls().filter((c) => c.id !== callKey)].sort((a, b) => b.id - a.id);
+        localStorage.setItem(CALLS_KEY, JSON.stringify(all.slice(0, MAX_CALLS)));
+      }
     } catch {
       /* private mode or full storage: the board still works, it just is not saved */
     }
-  }, [lines, server, caller, phase, guard]);
+  }, [lines, server, caller, phase, guard, callKey, risk, tactics]);
   // Saved family (owner's Vaani-verified contacts): the server sends names and last 4 digits only.
   useEffect(() => {
     fetch("/api/family")
@@ -399,6 +440,7 @@ export default function Dashboard() {
   function startDemo() {
     if (phaseRef.current === "connecting" || phaseRef.current === "live") return;
     resetBoard();
+    setCallKey(0); // the demo is not kept in the call history
     go("live");
     say(`Replaying a real PauseLine call (Vaani ${DEMO_ID}, 5 Dec 2026).`);
     let i = 0;
@@ -453,6 +495,10 @@ export default function Dashboard() {
   }
 
   const v = VERDICT_UI[verdict];
+  const history: Past[] = [
+    ...(callKey && lines.length ? [{ id: callKey, at: callKey, phase: "ended" as const, told: false, caller, lines, server, risk, tactics: tactics.map((t) => t.label) }] : []),
+    ...saved.filter((c) => c.id !== callKey),
+  ];
   const who = (s: Speaker) => (s === "agent" ? "PauseLine" : s === "scammer" ? "Caller" : "On the call");
 
   // ---------- report + family ----------
@@ -821,6 +867,38 @@ export default function Dashboard() {
               ))}
             </ol>
           ) : null}
+        </Panel>
+
+        <Panel tag="/Call history/" id="history" className="lg:col-span-2">
+          {history.length === 0 ? (
+            <p className="text-lg text-muted">Every call PauseLine protects is listed here, saved only on this phone.</p>
+          ) : (
+            <ol className="grid gap-3" aria-label="Past calls">
+              {history.map((c) => {
+                const cv = verdictFor(c.risk);
+                return (
+                  <li key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-chip-line pt-3">
+                    <span className={`min-w-44 shrink-0 px-3 py-1 text-center font-mono text-sm ${VERDICT_UI[cv].tone}`}>
+                      {cv === "LOW" ? "LOW RISK" : cv} · {c.risk}%
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-lg font-medium">
+                        {c.caller || "Caller number not typed"} <span className="font-mono text-sm text-muted">· {when(c.id)} · {c.lines.length} {c.lines.length === 1 ? "line" : "lines"}</span>
+                      </p>
+                      <p className="text-muted">{c.tactics.slice(0, 3).join(", ") || "No scam signs"}</p>
+                    </div>
+                    {c.id === callKey ? (
+                      <span className="font-mono text-sm text-muted">{phase === "live" ? "Live now" : "On the board"}</span>
+                    ) : (
+                      <button type="button" disabled={busy} onClick={() => openCall(c)} className="sq sq-white min-h-11 border border-ink px-4 py-2">
+                        Open
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          )}
         </Panel>
       </section>
     </main>
