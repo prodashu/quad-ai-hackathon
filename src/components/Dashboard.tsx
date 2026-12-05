@@ -41,6 +41,10 @@ const btn = "sq min-h-13 gap-2 px-6 py-3 text-lg";
 const input =
   "min-h-13 w-full border border-chip-line bg-white px-4 text-lg text-ink placeholder:text-dim focus:border-ink focus:outline-none focus:ring-2 focus:ring-orange";
 
+const BOARD_KEY = "pauseline-board";
+const RESUME_MS = 30 * 60_000; // the server keeps a call's caption URL for 30 min
+type Board = { at: number; phase: "live" | "ended"; callId?: string; guard?: string; told: boolean; caller: string; lines: { speaker: Speaker; text: string }[]; server: Analysis | null };
+
 export default function Dashboard() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [alarmOff, setAlarmOff] = useState(false);
@@ -62,6 +66,8 @@ export default function Dashboard() {
   const transcriptRef = useRef<HTMLOListElement>(null);
   const reportRef = useRef<{ key: string; file: File } | null>(null);
   const familyToldRef = useRef(false);
+  const callIdRef = useRef(""); // phone call id, saved so a page refresh can reconnect to its captions
+  const replayRef = useRef(new Set<string>()); // restored lines, skipped if the caption stream sends them again
 
   const go = (p: Phase) => {
     phaseRef.current = p;
@@ -152,6 +158,7 @@ export default function Dashboard() {
   function addLine(speaker: Speaker, raw: unknown) {
     const text = String(raw ?? "").trim();
     if (!text) return;
+    if (replayRef.current.delete(`${speaker}|${text}`)) return; // already restored after a refresh
     const last = linesRef.current.at(-1);
     if (last && last.speaker === speaker && last.text === text) return; // repeated final caption
     const next = [...linesRef.current, { id: linesRef.current.length, speaker, text }];
@@ -196,6 +203,8 @@ export default function Dashboard() {
     setCaller("");
     reportRef.current = null;
     familyToldRef.current = false;
+    callIdRef.current = "";
+    replayRef.current.clear();
     linesRef.current = [];
     setLines([]);
     setServer(null);
@@ -210,6 +219,60 @@ export default function Dashboard() {
   }
 
   useEffect(() => stopResources, []);
+
+  // A refresh keeps the call: restore the last board from this device, and rejoin a live phone call's captions.
+  useEffect(() => {
+    const restore = () => {
+      let b: Board | null = null;
+      try {
+        b = JSON.parse(localStorage.getItem(BOARD_KEY) ?? "null");
+      } catch {
+        /* private mode: nothing saved */
+      }
+      // cleanupRef empty = no stream open (React dev mounts effects twice and the first stream was closed)
+      if (!b || !Array.isArray(b.lines) || !b.lines.length || (phaseRef.current !== "idle" && cleanupRef.current.length)) return;
+      const restored = b.lines.filter((l) => l && typeof l.text === "string").map((l, id) => ({ id, speaker: l.speaker, text: l.text }));
+      linesRef.current = restored;
+      setLines(restored);
+      setServer(b.server ?? null);
+      setCaller(b.caller ?? "");
+      familyToldRef.current = Boolean(b.told);
+      if (b.phase === "live" && b.callId && Date.now() - b.at < RESUME_MS) {
+        setGuard(b.guard ?? "");
+        replayRef.current = new Set(restored.map((l) => `${l.speaker}|${l.text}`));
+        attachCaptions(b.callId);
+        go("live");
+        say("Reconnected to your call. PauseLine is still listening.");
+      } else {
+        go("ended");
+        say("Showing your last call, saved on this phone. Start a new call to clear it.");
+      }
+    };
+    restore();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    try {
+      if (!lines.length) {
+        if (phase !== "idle") localStorage.removeItem(BOARD_KEY); // a new call replaces the saved one
+        return;
+      }
+      const board: Board = {
+        at: Date.now(),
+        phase: phase === "live" ? "live" : "ended",
+        callId: callIdRef.current || undefined,
+        guard: guard || undefined,
+        told: familyToldRef.current,
+        caller,
+        lines: lines.map(({ speaker, text }) => ({ speaker, text })),
+        server,
+      };
+      localStorage.setItem(BOARD_KEY, JSON.stringify(board));
+    } catch {
+      /* private mode or full storage: the board still works, it just is not saved */
+    }
+  }, [lines, server, caller, phase, guard]);
   // Saved family (owner's Vaani-verified contacts): the server sends names and last 4 digits only.
   useEffect(() => {
     fetch("/api/family")
@@ -245,6 +308,21 @@ export default function Dashboard() {
   }, [lines]);
 
   /** guard: the owner's secret one-tap token (#guard=…); the server then calls the owner's saved number. */
+  function attachCaptions(callId: string) {
+    callIdRef.current = callId;
+    const es = new EventSource(`/api/session/phone/${encodeURIComponent(callId)}/captions`);
+    const onEvent = (ev: MessageEvent) => {
+      try {
+        handleCaption(JSON.parse(ev.data));
+      } catch {
+        /* heartbeat */
+      }
+    };
+    for (const name of ["transcript", "call_ended", "call_end", "message"]) es.addEventListener(name, onEvent);
+    es.onerror = () => endCall("Call ended.");
+    cleanupRef.current.push(() => es.close());
+  }
+
   async function startPhone(raw: string, guard?: string) {
     if (phaseRef.current === "connecting" || phaseRef.current === "live") return;
     const phone = raw.replace(/[\s()-]/g, "");
@@ -267,17 +345,7 @@ export default function Dashboard() {
       } catch {
         /* private mode: the panic button just asks for the number again */
       }
-      const es = new EventSource(`/api/session/phone/${encodeURIComponent(s.callId)}/captions`);
-      const onEvent = (ev: MessageEvent) => {
-        try {
-          handleCaption(JSON.parse(ev.data));
-        } catch {
-          /* heartbeat */
-        }
-      };
-      for (const name of ["transcript", "call_ended", "call_end", "message"]) es.addEventListener(name, onEvent);
-      es.onerror = () => endCall("Call ended.");
-      cleanupRef.current.push(() => es.close());
+      attachCaptions(s.callId);
       go("live");
       say("Answer PauseLine's call and tap Merge. PauseLine will listen and warn you out loud.");
     } catch (err) {
@@ -501,7 +569,7 @@ export default function Dashboard() {
       {/* ---------- guardian: start + verdict ---------- */}
       <section id="guardian" aria-labelledby="guardian-title" className="mx-auto w-full max-w-7xl px-4 pt-20 pb-10 sm:px-8">
         <Tag>/Guardian/</Tag>
-        <h2 id="guardian-title" className="mt-4 max-w-3xl text-4xl leading-[1] tracking-[-0.05em] sm:text-6xl">
+        <h2 id="guardian-title" className="mt-4 max-w-3xl sec-title leading-[1] tracking-[-0.05em]">
           Add PauseLine to the call. <span className="text-taupe">It stops the scam live.</span>
         </h2>
 
@@ -569,7 +637,7 @@ export default function Dashboard() {
             {server?.scamType && server.scamType !== "Unclear" && <p className="mt-3 font-mono text-base text-card-muted">{server.scamType}</p>}
             {verdict === "SCAM" && <p className="mt-4 border-l-4 border-orange bg-[#2a1515] p-4 text-xl leading-snug">{EXIT_LINE}</p>}
             <p className="mt-6 font-mono text-sm text-card-muted">
-              {server?.source === "rules+gemini" ? "Instant checks + Gemini analyst" : "Instant checks"} · nothing is stored
+              {server?.source === "rules+gemini" ? "Instant checks + Gemini analyst" : "Instant checks"} · saved only on this phone
             </p>
           </div>
         </div>

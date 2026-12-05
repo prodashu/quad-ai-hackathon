@@ -38,6 +38,16 @@ body {
   background: var(--color-oxblood);
 }
 
+/* Section titles use the hero title's scale (6.3 --u), so every heading matches it on any screen. */
+.sec-title {
+  font-size: 2.25rem;
+}
+@media (min-width: 761px) {
+  .sec-title {
+    font-size: max(2.25rem, calc(6.3 * min(100vw / 143.2, 100vh / 86)));
+  }
+}
+
 /* ---------------- Hero: sized in --u so it always fits one screen ---------------- */
 .hero {
   --u: min(100vw / 143.2, 100vh / 86);
