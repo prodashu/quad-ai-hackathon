@@ -38,6 +38,7 @@ export default function Dashboard() {
   const [status, setStatus] = useState({ text: "Ready.", error: false });
   const [familyStatus, setFamilyStatus] = useState("");
   const [familyBusy, setFamilyBusy] = useState(false);
+  const [members, setMembers] = useState<{ id: number; name: string; last4: string }[]>([]);
 
   // Mutable call resources live in refs so event callbacks never read stale state.
   const phaseRef = useRef<Phase>("idle");
@@ -159,6 +160,13 @@ export default function Dashboard() {
   }
 
   useEffect(() => stopResources, []);
+  // Saved family (owner's Vaani-verified contacts): the server sends names and last 4 digits only.
+  useEffect(() => {
+    fetch("/api/family")
+      .then((r) => (r.ok ? r.json() : { family: [] }))
+      .then((d) => setMembers(Array.isArray(d.family) ? d.family : []))
+      .catch(() => setMembers([]));
+  }, []);
   // The hero's "Watch demo" buttons and number form start calls here.
   useEffect(() => {
     const onDemo = () => startDemo();
@@ -264,28 +272,31 @@ export default function Dashboard() {
     cleanupRef.current.push(() => clearInterval(id));
   }
 
-  async function alertFamily(e: SubmitEvent<HTMLFormElement>) {
+  function alertFamily(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (familyBusy) return;
     const f = new FormData(e.currentTarget);
     const phone = String(f.get("phone") ?? "").replace(/[\s()-]/g, "");
     if (!PHONE_RE.test(phone)) return setFamilyStatus("Enter your family member's 10-digit mobile number.");
+    void callFamily({ phone, familyName: f.get("familyName") }, "your family member");
+  }
+
+  async function callFamily(who: { familyId: number } | { phone: string; familyName: FormDataEntryValue | null }, label: string) {
+    if (familyBusy) return;
     setFamilyBusy(true);
-    setFamilyStatus("Calling your family member…");
+    setFamilyStatus(`Calling ${label}…`);
     try {
       const res = await fetch("/api/alert-family", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          phone,
-          familyName: f.get("familyName"),
-          callerName: f.get("callerName"),
+          ...who,
+          callerName: (document.getElementById("caller-name") as HTMLInputElement | null)?.value,
           summary: server?.summary || "A caller claiming to be police or CBI is pressuring them for money and secrecy.",
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Call failed");
-      setFamilyStatus("PauseLine is calling them now. You are not alone.");
+      setFamilyStatus(`PauseLine is calling ${label} now. You are not alone.`);
     } catch (err) {
       setFamilyStatus(`Could not call: ${(err as Error).message}`);
     } finally {
@@ -453,14 +464,34 @@ export default function Dashboard() {
         <Panel tag="/Family alert/" id="family">
           <p className="text-xl font-medium">Don’t stay alone with this.</p>
           <p className="mt-1 text-lg text-muted">Scammers win by keeping you isolated. PauseLine can phone a family member for you right now.</p>
-          <form onSubmit={alertFamily} noValidate className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="mt-4">
             <Field id="caller-name" name="callerName" label="Your name" placeholder="e.g. Ramesh" autoComplete="name" />
+          </div>
+          {members.length > 0 && (
+            <>
+              <ul className="mt-4 grid gap-3 sm:grid-cols-2" aria-label="Your family">
+                {members.map((m) => (
+                  <li key={m.id}>
+                    <button type="button" disabled={familyBusy} onClick={() => void callFamily({ familyId: m.id }, m.name)} className={`${btn} sq-maroon w-full`}>
+                      📞 Call {m.name} <span className="font-mono text-sm opacity-75">··{m.last4}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 font-mono text-sm text-muted">
+                Your Vaani-verified contacts.{" "}
+                <a href="https://platform.vaani.dev/design/telephony" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-maroon">
+                  Add one on Vaani ↗
+                </a>
+              </p>
+            </>
+          )}
+          <form onSubmit={alertFamily} noValidate className="mt-4 grid gap-3 sm:grid-cols-2">
+            {members.length > 0 && <p className="text-lg font-medium sm:col-span-2">Someone else</p>}
             <Field id="family-name" name="familyName" label="Family member’s name" placeholder="e.g. Priya" />
-            <div className="sm:col-span-2">
-              <Field id="family-phone" name="phone" label="Their mobile number" placeholder="10-digit number" type="tel" inputMode="numeric" />
-            </div>
-            <button type="submit" disabled={familyBusy} className={`${btn} sq-maroon sm:col-span-2`}>
-              📞 Call my family now
+            <Field id="family-phone" name="phone" label="Their mobile number" placeholder="10-digit number" type="tel" inputMode="numeric" />
+            <button type="submit" disabled={familyBusy} className={`${btn} ${members.length ? "sq-white border border-ink" : "sq-maroon"} sm:col-span-2`}>
+              📞 Call {members.length ? "this number" : "my family now"}
             </button>
           </form>
           <p role="status" aria-live="polite" className="mt-2 text-lg">{familyStatus}</p>

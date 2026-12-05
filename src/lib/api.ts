@@ -25,6 +25,21 @@ export function cleanName(input: unknown, fallback: string): string {
 }
 
 /** Combine the instant rule result with Gemini's assessment. Safety-biased: higher risk wins. */
+export type FamilyMember = { name: string; phone: string };
+
+/** FAMILY_CONTACTS env, "Name=number,Name=number" (the owner's Vaani-verified contacts); bad entries are dropped. */
+export function parseFamily(raw: string | undefined): FamilyMember[] {
+  return String(raw ?? "")
+    .split(",")
+    .map((entry) => {
+      const [name, num] = entry.split("=");
+      const phone = toIndianE164(num);
+      const clean = cleanName(name, "");
+      return phone && clean ? { name: clean, phone } : null;
+    })
+    .filter((m): m is FamilyMember => m !== null);
+}
+
 export function mergeAnalysis(rules: RuleResult, ai: AiAnalysis | null) {
   const byId = new Map<string, TacticHit>(rules.tactics.map((t) => [t.id, t]));
   for (const t of ai?.tactics ?? []) {
@@ -112,9 +127,9 @@ function fail(err: unknown): Response {
   return json({ error: "Something went wrong. Please try again." }, 500);
 }
 
-export type Deps = { vaani: VaaniClient | null; gemini: GeminiAnalyst; fetchImpl?: typeof fetch; now?: () => number };
+export type Deps = { vaani: VaaniClient | null; gemini: GeminiAnalyst; family?: FamilyMember[]; fetchImpl?: typeof fetch; now?: () => number };
 
-export function createApi({ vaani, gemini, fetchImpl = fetch, now = () => Date.now() }: Deps) {
+export function createApi({ vaani, gemini, family: members = [], fetchImpl = fetch, now = () => Date.now() }: Deps) {
   const analyzeLimit = createRateLimiter(60_000, 40, now);
   const callLimit = createRateLimiter(10 * 60_000, 6, now);
   // Free-tier Gemini: global cap of 8 calls/min, and a 60 s pause after any failure (e.g. 429).
@@ -217,14 +232,21 @@ export function createApi({ vaani, gemini, fetchImpl = fetch, now = () => Date.n
       return json({ ...mergeAnalysis(rules, ai), ...(warning ? { warning } : {}) });
     },
 
+    /** Saved family members for the public page: names and last 4 digits only, never full numbers. */
+    family() {
+      return json({ family: members.map((m, id) => ({ id, name: m.name, last4: m.phone.slice(-4) })) });
+    },
+
     async alertFamily(req: Request) {
       if (!callLimit(clientKey(req))) return tooMany();
       if (!vaani) return noVoice();
       try {
         const body = await readJson(req);
-        const phone = toIndianE164(body?.phone);
+        const saved = body && "familyId" in body ? members[Number.isInteger(body.familyId) ? (body.familyId as number) : -1] : undefined;
+        if (body && "familyId" in body && !saved) return json({ error: "Pick a family member from the list." }, 400);
+        const phone = saved?.phone ?? toIndianE164(body?.phone);
         if (!phone) return json({ error: "Enter a valid 10-digit Indian mobile number for your family member." }, 400);
-        const family = cleanName(body?.familyName, "there");
+        const family = saved?.name ?? cleanName(body?.familyName, "there");
         const caller = cleanName(body?.callerName, "your family member");
         const summary = typeof body?.summary === "string" ? body.summary.replace(/[{}<>]/g, "").slice(0, 300) : "";
         const message = `${caller} is on a call with a suspected scammer and PauseLine flagged it.${summary ? " " + summary : ""}`;

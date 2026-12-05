@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createApi, toIndianE164, cleanName, GUARDIAN, createRateLimiter, clientKey } from "../src/lib/api.ts";
+import { createApi, toIndianE164, cleanName, GUARDIAN, createRateLimiter, clientKey, parseFamily } from "../src/lib/api.ts";
 import type { VaaniClient, PhoneCall } from "../src/lib/vaani.ts";
 import type { AiAnalysis, GeminiAnalyst } from "../src/lib/gemini.ts";
 
@@ -178,4 +178,28 @@ test("call endpoints are rate limited per client", async () => {
   for (let i = 0; i < 7; i++) codes.push((await api.webSession(post("/w", {}, "5.5.5.5"))).status);
   assert.deepEqual(codes, [200, 200, 200, 200, 200, 200, 429]);
   assert.equal((await api.webSession(post("/w", {}, "6.6.6.6"))).status, 200);
+});
+
+test("family list: parsed from env, browser sees names and last 4 digits only", async () => {
+  const family = parseFamily("Aman=98765 43210, Priya=+919123456789, bad=123, =9000000000");
+  assert.deepEqual(family, [
+    { name: "Aman", phone: "+919876543210" },
+    { name: "Priya", phone: "+919123456789" },
+  ]);
+  const res = await createApi({ vaani: null, gemini: gemini(), family }).family();
+  const body = await res.json();
+  assert.deepEqual(body, { family: [{ id: 0, name: "Aman", last4: "3210" }, { id: 1, name: "Priya", last4: "6789" }] });
+  assert.ok(!JSON.stringify(body).includes("98765"));
+});
+
+test("alert family by id calls the stored number; unknown id is rejected", async () => {
+  const { vaani, calls } = fakeVaani();
+  const api = createApi({ vaani, gemini: gemini(), family: parseFamily("Aman=9876543210,Priya=9123456789") });
+  const ok = await api.alertFamily(post("/api/alert-family", { familyId: 1, callerName: "Ramesh" }));
+  assert.equal(ok.status, 200);
+  assert.equal(calls[0].phone, "+919123456789");
+  assert.equal(calls[0].name, "Priya");
+  for (const familyId of [2, -1, 0.5, "1"]) {
+    assert.equal((await api.alertFamily(post("/api/alert-family", { familyId }, "2.2.2.2"))).status, 400);
+  }
 });
