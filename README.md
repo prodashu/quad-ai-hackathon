@@ -17,10 +17,22 @@ Stage chosen: **the hook**, the live "digital arrest" call, where a fake CBI or 
    - announces itself: *"This call is now monitored by PauseLine scam protection. Please state your full name, badge number and police station."* Scammers usually hang up here.
    - when scam signals appear, tells the victim out loud: *"This is a digital arrest scam. You are not under arrest. Hang up now and do not send any money."*
 2. **Live dashboard.** Captions stream in word by word. Every line is scored **instantly** in the browser by a rule engine, and every 15 s by a **Gemini** analyst that returns structured JSON (capped at 8 Gemini calls a minute across all users, with a 60 s pause after any error, to stay inside the free tier). The UI always shows the **higher** of the two risks (safety-biased).
-3. **Don't stay alone.** One tap and PauseLine **phones a family member** with a short spoken briefing, which breaks the isolation the scam depends on.
-4. **Evidence + complaint.** Phone numbers, UPI IDs, accounts and the claimed identity are extracted, and Gemini writes a ready-to-paste complaint for Chakshu or cybercrime.gov.in.
-5. **WhatsApp and video calls.** These can't be merged, so the person puts the call on speaker and taps **Listen on this device**. PauseLine then listens through the browser microphone.
-6. **Real-call demo.** "Watch it stop a scam" replays a real PauseLine call from 5 Dec 2026 (Vaani call `outbound-1796450467-12c1d775`, 1 min 41 s, median reply latency 732 ms). It was a fake-police "digital arrest" over WhatsApp video, and the rule engine scores it 88% SCAM.
+3. **Your family hears it first.** The moment the verdict turns SCAM on the owner's own call, PauseLine **phones the first saved family member** with a short spoken briefing (once per call), which breaks the isolation the scam depends on. A full-screen alarm (vibration + beeps) tells the victim to hang up, and one tap sends a **PDF call report** (risk, scam-script stages, tactics, evidence, full transcript, what the family should do) through the phone's share sheet to WhatsApp or SMS.
+4. **One-tap start.** A secret link (home-screen icon or iPhone Back Tap) makes PauseLine call the owner straight away: pick up the unknown call, tap the icon, tap Merge. Saved family numbers stay on the server; the page shows names and last 4 digits only, and only the owner's link can alert them.
+5. **Evidence + complaint.** Phone numbers, UPI IDs, accounts and the claimed identity are extracted, and Gemini writes a ready-to-paste complaint for Chakshu or cybercrime.gov.in (a rule-based draft fills in if Gemini is down).
+6. **WhatsApp and video calls.** These can't be merged, so the person puts the call on speaker and taps **Listen on this device**. PauseLine then listens through the browser microphone.
+7. **Real-call demo.** "Watch it stop a scam" replays a real PauseLine call from 5 Dec 2026 (Vaani call `outbound-1796450467-12c1d775`, 1 min 41 s, median reply latency 732 ms). It was a fake-police "digital arrest" over WhatsApp video, and the rule engine scores it 92% SCAM.
+
+## Detector accuracy
+
+`node scripts/eval-detector.ts` scores the rule engine on 48 labelled transcripts (24 scam, 24 legitimate, English, Hinglish and Hindi) in `test/fixtures/scam-corpus.json`:
+
+| Set | Calls | Scams caught | False alarms on legit calls | Precision | Recall |
+|---|---|---|---|---|---|
+| All | 48 | 22 of 24 | 0 of 24 | 1.000 | 0.917 |
+| Holdout (never tuned on) | 8 | 3 of 4 | 0 of 4 | 1.000 | 0.750 |
+
+It is a log-odds score over 7 tactics with NegEx-style negation ("main CBI se nahi hoon"), reported-speech filtering ("agar koi bole main CBI hoon…") and a 5-stage scam-script order (longest increasing subsequence). The two misses are investment scams, which are out of scope for digital-arrest detection.
 
 ## Architecture
 
