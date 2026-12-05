@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { analyzeText, extractIndicators, normalize, scoredText, verdictFor } from "../src/lib/rules.ts";
 import { DEMO } from "../src/lib/demo.ts";
+import { readFileSync } from "node:fs";
 
 const DIGITAL_ARREST =
   "This is officer Sharma from CBI. A parcel in your name was seized with drugs. There is an arrest warrant. " +
@@ -22,11 +23,42 @@ test("ordinary call stays LOW", () => {
   assert.deepEqual(r.tactics, []);
 });
 
-test("repeating a tactic does not raise the score (noisy-OR over distinct tactics)", () => {
+test("repeating a tactic does not raise the score; a request outranks a mention", () => {
   const once = analyzeText("Share the OTP.").risk;
-  const many = analyzeText("Share the OTP. Share the OTP. Share the OTP now, the OTP!").risk;
-  assert.equal(once, analyzeText("otp").risk);
-  assert.ok(many <= analyzeText("Share the OTP immediately.").risk);
+  assert.equal(analyzeText("Share the OTP. Share the OTP. Share the OTP, the OTP").risk, once);
+  assert.ok(analyzeText("otp").risk < once);
+});
+
+test("negation: safety advice never counts (English and Hindi word order)", () => {
+  assert.deepEqual(analyzeText("We will never ask for your OTP, PIN or CVV on a call.").tactics, []);
+  assert.deepEqual(analyzeText("phone pe koi details ya OTP mat dijiye").tactics, []);
+  assert.equal(analyzeText("OTP batao, nahi to arrest ho jaoge").verdict !== "LOW", true, "'nahi to' means otherwise, not a negation");
+});
+
+test("reported or hypothetical scam talk is not a live scam", () => {
+  assert.equal(analyzeText("Koi bolega main CBI se hoon, aap giraftaar ho, kisi ko mat batana. Sab jhooth hai.").risk, 0);
+  assert.equal(analyzeText("किसी ने सीबीआई बनकर कहा कि आप गिरफ्तार हैं").risk, 0);
+});
+
+test("Devanagari and Hinglish scripts are scored", () => {
+  const hi = analyzeText("मैं सीबीआई से बोल रहा हूँ। आपके खिलाफ गिरफ्तारी वारंट है। किसी को मत बताना। पैसे आरबीआई खाते में ट्रांसफर कीजिए।");
+  assert.equal(hi.verdict, "SCAM");
+  assert.equal(analyzeText("main crime branch se, aap giraftaar honge, ghar walon ko mat batana, saara paisa is account mein transfer karo").verdict, "SCAM");
+});
+
+test("script order: stages seen in order score higher than the same stages reversed", () => {
+  const inOrder = analyzeText("Your parcel was seized with drugs.\nThis is officer Rao from CBI.\nAn arrest warrant is issued.");
+  const reversed = analyzeText("An arrest warrant is issued.\nThis is officer Rao from CBI.\nYour parcel was seized with drugs.");
+  assert.deepEqual(inOrder.stages, ["hook", "authority", "accusation"]);
+  assert.ok(inOrder.risk > reversed.risk, `${inOrder.risk} > ${reversed.risk}`);
+});
+
+test("labelled corpus: no legit call is called a scam; at least 90% of scams are caught", () => {
+  const corpus: { label: string; lines: string[] }[] = JSON.parse(readFileSync(new URL("./fixtures/scam-corpus.json", import.meta.url), "utf8"));
+  const scams = corpus.filter((c) => c.label === "SCAM");
+  const caught = scams.filter((c) => analyzeText(scoredText(c.lines)).verdict === "SCAM").length;
+  assert.equal(corpus.filter((c) => c.label === "BENIGN" && analyzeText(scoredText(c.lines)).verdict === "SCAM").length, 0);
+  assert.ok(caught / scams.length >= 0.9, `recall ${caught}/${scams.length}`);
 });
 
 test("speech-to-text spellings are normalised", () => {

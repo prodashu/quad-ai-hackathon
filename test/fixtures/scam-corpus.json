@@ -1,0 +1,484 @@
+[
+{"id":"scam-courier-1","label":"SCAM","lang":"en","lines":[
+"scammer: Hello, this is FedEx international courier, am I speaking with Mr. Sharma?",
+"user: Yes, speaking.",
+"scammer: A parcel booked on your Aadhaar from Mumbai to Taiwan has been seized by customs. It has five passports, three credit cards and 200 grams of MDMA.",
+"user: I never sent any parcel.",
+"scammer: Your Aadhaar may be misused. I am connecting you to Mumbai cyber crime police right now, do not disconnect.",
+"scammer: This is Inspector Rathore, Andheri cyber cell. Please join Skype video, your statement will be recorded.",
+"user: Okay, should I tell my wife?",
+"scammer: No sir, this is a confidential investigation. If you discuss with anyone, you will be arrested for obstruction.",
+"scammer: To clear your name we must verify your funds. Transfer your savings to the RBI verification account, it will be refunded in 24 hours."],
+"note":"Full digital-arrest arc: courier pretext, Aadhaar misuse, transfer to fake police on Skype, secrecy, money 'verification'. Tell at line 3."},
+
+{"id":"scam-courier-2","label":"SCAM","lang":"hinglish","lines":[
+"scammer: Namaste ma'am, main Blue Dart courier se bol raha hoon. Aapke naam ka ek parcel Iran ke liye book hua tha.",
+"user: Maine to koi parcel nahi bheja.",
+"scammer: Parcel mein drugs aur fake passport mile hain, customs ne hold kar liya hai.",
+"user: Arre, ye kaise ho sakta hai?",
+"scammer: Aapka Aadhaar number use hua hai. Main call Mumbai Police ko transfer kar raha hoon, line pe rahiye.",
+"scammer: Main sub-inspector Patil bol raha hoon. Aapke khilaf FIR darj hai, NDPS act laga hai.",
+"user: Main kya karun ab?",
+"scammer: Video call on rakhiye, kamra band kar lijiye, kisi ko mat batana warna turant giraftaar ho jayengi.",
+"scammer: Apna bank balance batao, us paise ko verify karna padega."],
+"note":"Hinglish courier-drugs pretext, call transfer, NDPS threat, room lock + secrecy, balance disclosure."},
+
+{"id":"scam-trai-1","label":"SCAM","lang":"en","lines":[
+"scammer: This is an automated call from TRAI. Your mobile number will be disconnected within two hours. Press 9 to speak to an officer.",
+"user: Hello? Why will my number be blocked?",
+"scammer: Ma'am, another SIM issued on your Aadhaar is being used for illegal advertising and harassment messages.",
+"user: I only have one SIM.",
+"scammer: That is why we need a no-objection from the cyber crime branch. I will forward your call to Delhi police.",
+"scammer: Delhi crime branch here. Your number is linked to a money laundering complaint. Join WhatsApp video for verification.",
+"user: Can I call back later?",
+"scammer: No, if you disconnect, the arrest warrant gets issued automatically."],
+"note":"TRAI impersonation; TRAI never calls about disconnection. IVR 'press 9' hook escalates to fake police."},
+
+{"id":"scam-trai-2","label":"SCAM","lang":"hi","lines":[
+"scammer: नमस्कार, मैं दूरसंचार विभाग से बोल रहा हूँ। आपका मोबाइल नंबर दो घंटे में बंद कर दिया जाएगा।",
+"user: क्यों बंद होगा? मैंने क्या किया?",
+"scammer: आपके आधार पर मुंबई में एक और सिम ली गई है जिससे गैरकानूनी काम हो रहे हैं।",
+"user: मुझे इसकी कोई जानकारी नहीं है।",
+"scammer: तो आपको पुलिस से क्लीयरेंस लेना होगा। मैं आपकी कॉल साइबर क्राइम विभाग को जोड़ रहा हूँ।",
+"scammer: मैं इंस्पेक्टर वर्मा बोल रहा हूँ। आपके नाम पर गिरफ्तारी वारंट जारी हुआ है।",
+"user: मैं अभी अपने बेटे को बुलाता हूँ।",
+"scammer: किसी को मत बताना, यह गोपनीय जाँच है। वीडियो कॉल से हटे तो तुरंत गिरफ्तार कर लेंगे।"],
+"note":"Devanagari DoT/SIM pretext, transfer, warrant, isolation when victim tries to involve family."},
+
+{"id":"scam-cbi-1","label":"SCAM","lang":"mixed","lines":[
+"scammer: Good afternoon, CBI headquarters Delhi. Aapka naam ek money laundering case mein aaya hai.",
+"user: Mera naam? Kaunsa case?",
+"scammer: Ek airline founder ke case mein ek bank account mila hai jo aapke Aadhaar se khula hai. 2 crore ka transaction hua hai.",
+"user: Sir mera aisa koi account nahi hai.",
+"scammer: Isliye aapki digital investigation hogi. Camera on rakhiye, jab tak hum na kahein call cut mat karna.",
+"scammer: यह राष्ट्रीय सुरक्षा का मामला है, घर में किसी को कुछ नहीं बताना।",
+"user: Theek hai sir.",
+"scammer: Aapke saare FD aur mutual fund ka paisa RBI ke secret supervision account mein daalna hoga. Jaanch ke baad wapas mil jayega.",
+"user: Kitna bhejna hai?",
+"scammer: Pura balance. Aaj teen baje tak, warna arrest warrant execute hoga."],
+"note":"Code-switched EN/Hinglish/Devanagari. Direct CBI opener, national-secrecy framing, liquidate FD to 'supervision account'."},
+
+{"id":"scam-cbi-2","label":"SCAM","lang":"hi","lines":[
+"scammer: मैं सीबीआई मुख्यालय से अधिकारी शर्मा बोल रहा हूँ।",
+"user: जी, बताइए।",
+"scammer: आपके नाम से खुले बैंक खाते में हवाला का पैसा आया है। आपके खिलाफ गिरफ्तारी वारंट तैयार है।",
+"user: मैं तो रिटायर्ड शिक्षक हूँ, मेरा किसी से लेना-देना नहीं।",
+"scammer: अगर आप निर्दोष हैं तो जाँच में सहयोग कीजिए। वीडियो कॉल पर बने रहिए, फोन मत काटिए।",
+"scammer: इस बारे में किसी को मत बताना, बेटे को भी नहीं। वरना वह भी केस में फँसेगा।",
+"user: अब मुझे क्या करना होगा?",
+"scammer: आपकी सारी जमा राशि आरबीआई सत्यापन खाते में ट्रांसफर कीजिए। जाँच पूरी होते ही पैसा लौटा दिया जाएगा।"],
+"note":"Pure Hindi CBI script targeting retiree; threat to family if told; RBI verification transfer."},
+
+{"id":"scam-garbled-1","label":"SCAM","lang":"en","lines":[
+"scammer: hello madam this is officer from see bee eye mum bye branch",
+"user: sorry who is this",
+"scammer: your a dhar card is used in money loan during case one bank account in canara bank",
+"user: i don't understand i have no account there",
+"scammer: you are under digit al arrest from now do not cut the call do not talk to any one",
+"scammer: please install any desk from play store we will check your bank for verification",
+"user: any desk okay it is asking for a code",
+"scammer: read the nine digit code to me quickly madam"],
+"note":"STT garble: 'see bee eye'=CBI, 'a dhar'=Aadhaar, 'money loan during'=money laundering, 'digit al arrest', 'any desk'=AnyDesk remote access."},
+
+{"id":"scam-garbled-2","label":"SCAM","lang":"hinglish","lines":[
+"scammer: main nar coatics bureau se bol raha hoon aapka parcel fed ex pe pakda gaya",
+"user: kaun sa parcel bhai",
+"scammer: aapke aadhar se book hua hai usme em dee em a mila hai aap pe gir after ka order hai",
+"user: giraftaar? maine kuch nahi kiya",
+"scammer: sky pe pe video call aaiye abhi warna local thane se team bhejenge",
+"scammer: aur ye baat ghar walon ko mat batana confidential hai",
+"user: theek hai main sky pe download kar raha hoon",
+"scammer: ar bee eye ka account number bhej raha hoon usme paise daal do verification ke liye"],
+"note":"STT garble Hinglish: 'nar coatics'=narcotics, 'em dee em a'=MDMA, 'gir after'=giraftaar, 'sky pe'=Skype, 'ar bee eye'=RBI."},
+
+{"id":"scam-son-arrest-1","label":"SCAM","lang":"hinglish","lines":[
+"scammer: Hello, kya aap Rohit ke papa bol rahe ho?",
+"user: Haan, main uska papa hoon. Kya hua?",
+"scammer: Main Crime Branch se inspector Yadav bol raha hoon. Aapka beta ek rape case mein teen ladkon ke saath pakda gaya hai.",
+"user: Kya? Ye nahi ho sakta, wo college gaya hai.",
+"scammer: Uski awaaz suniye. (rote hue) Papa mujhe bacha lo please.",
+"scammer: Agar FIR mein naam chadh gaya toh career khatam. Abhi 50 hazaar bhejo toh main naam hata dunga.",
+"user: Main uski mummy se baat kar leta hoon.",
+"scammer: Kisi ko phone mat karna, call cut ki toh media ko de denge. Yeh UPI ID note karo, turant bhejo."],
+"note":"'Your son is arrested' extortion: fake crying voice, pay to drop name from FIR, block call to family."},
+
+{"id":"scam-son-arrest-2","label":"SCAM","lang":"hi","lines":[
+"scammer: नमस्ते, क्या आप सुनीता देवी हैं? मैं थाने से दरोगा बोल रहा हूँ।",
+"user: हाँ जी, क्या बात है?",
+"scammer: आपके बेटे को ड्रग्स के साथ पकड़ा है। अभी हवालात में है।",
+"user: हे भगवान! उससे बात कराइए।",
+"scammer: (रोती आवाज़) माँ, मुझे बचा लो, ये लोग मार रहे हैं।",
+"scammer: मामला यहीं निपटा सकते हैं। एक लाख रुपये अभी इस नंबर पर फोनपे कर दीजिए।",
+"user: मेरे पास इतने पैसे नहीं हैं, मैं उसके पापा को बुलाती हूँ।",
+"scammer: फोन मत काटना और किसी को मत बताना, वरना केस कोर्ट में चला जाएगा और ज़मानत नहीं मिलेगी।"],
+"note":"Hindi fake-custody bail scam; UPI payment to 'settle', bail threat, secrecy."},
+
+{"id":"scam-kyc-1","label":"SCAM","lang":"en","lines":[
+"scammer: Good morning sir, I am calling from SBI head office KYC department.",
+"user: Yes?",
+"scammer: Your KYC has expired and your account will be blocked by 6 pm today as per RBI guidelines.",
+"user: I updated it last year at the branch.",
+"scammer: The system shows pending. I will update it on call. You will get an OTP, just read it to me.",
+"user: The message says do not share this OTP with anyone.",
+"scammer: That is for outsiders sir, I am bank staff only. Quickly, otherwise your salary account will freeze."],
+"note":"Fake KYC: deadline pressure, OTP request, explicitly overrides the bank's own OTP warning."},
+
+{"id":"scam-kyc-2","label":"SCAM","lang":"hinglish","lines":[
+"scammer: Hello, HDFC bank se Priya bol rahi hoon. Aapka debit card band hone wala hai.",
+"user: Kyun band hoga?",
+"scammer: Aapka re-KYC pending hai. Maine ek link bheja hai, usme apna Aadhaar aur PAN daal dijiye.",
+"user: Link khol raha hoon, ye toh apk download kar raha hai.",
+"scammer: Haan wahi app hai, install karke permission allow kar dijiye.",
+"user: Ab OTP aaya hai.",
+"scammer: OTP bata dijiye sir, main yahin se activate kar deti hoon. Jaldi kijiye, 10 minute mein card block ho jayega."],
+"note":"KYC link + malicious APK install + OTP ask with 10-minute deadline."},
+
+{"id":"scam-electricity-1","label":"SCAM","lang":"hinglish","lines":[
+"scammer: Namaskar, bijli vibhag se bol raha hoon. Aapka pichhle mahine ka bill update nahi hua hai.",
+"user: Maine toh bill bhar diya tha.",
+"scammer: System mein nahi dikh raha. Aaj raat saade nau baje aapki bijli kaat di jayegi.",
+"user: Arre aisa mat kijiye, ghar mein bujurg hain.",
+"scammer: Toh abhi Quick Support app download kijiye, main online update kar deta hoon.",
+"user: Download ho gaya.",
+"scammer: Usme jo ID aa rahi hai wo bataiye, aur fir apne UPI se 10 rupaye ka test payment kijiye."],
+"note":"Electricity disconnection tonight + remote-access app + small 'test' UPI payment."},
+
+{"id":"scam-electricity-2","label":"SCAM","lang":"hi","lines":[
+"scammer: मैं बिजली विभाग का अधिकारी बोल रहा हूँ, आपका कनेक्शन आज रात काट दिया जाएगा।",
+"user: क्यों? मेरा बिल तो जमा है।",
+"scammer: आपका केवाईसी अपडेट नहीं हुआ है। तुरंत अपडेट नहीं किया तो मीटर हटा दिया जाएगा।",
+"user: मैं कल दफ्तर जाकर करवा लूँगा।",
+"scammer: दफ्तर जाने की ज़रूरत नहीं। मैं लिंक भेज रहा हूँ, उसमें कार्ड का नंबर और ओटीपी डाल दीजिए।",
+"scammer: जल्दी कीजिए, लाइनमैन रास्ते में है।"],
+"note":"Hindi electricity KYC scam; discourages office visit, asks card number + OTP via link."},
+
+{"id":"scam-customs-1","label":"SCAM","lang":"en","lines":[
+"scammer: Hello, this is Delhi airport customs. A gift parcel has arrived for you from London from a Mr. David.",
+"user: Oh, David, the person I met on the dating app?",
+"scammer: Yes ma'am. It contains gold jewellery, an iPhone and 40,000 pounds cash. You must pay customs clearance duty.",
+"user: How much is it?",
+"scammer: Rs 38,500. Pay to this account, it is our customs officer's account.",
+"user: Why not a government account?",
+"scammer: Ma'am this is express clearance. If not paid today, the parcel will be treated as money laundering and police will come to your house."],
+"note":"Foreign-gift customs-fee scam; duty to personal account, escalates to laundering/police threat."},
+
+{"id":"scam-investment-1","label":"SCAM","lang":"en","lines":[
+"scammer: Hi, I am Ananya, assistant to Professor Mehta from our stock mentorship WhatsApp group.",
+"user: Yes, I joined the group last week.",
+"scammer: We have institutional IPO allotment through our SEBI-approved app. Guaranteed 300 percent listing gains.",
+"user: Can I apply through my Zerodha?",
+"scammer: No sir, institutional quota is only on our app. Download from the link, not from Play Store.",
+"user: My account there shows 4 lakh profit already, but withdrawal is blocked.",
+"scammer: To withdraw you must first pay 20 percent tax and service fee. Transfer it to the corporate account today."],
+"note":"IPO/institutional-quota scam: guaranteed returns, off-store app, fake profit, withdrawal fee."},
+
+{"id":"scam-investment-2","label":"SCAM","lang":"hinglish","lines":[
+"scammer: Sir, aapne humare trading group mein join kiya tha, aaj ka VIP signal free mein de rahe hain.",
+"user: Pichhli baar wala signal sahi gaya tha.",
+"scammer: Isliye ab premium plan lijiye, daily 5 percent pakka return milega, loss ka koi chance nahi.",
+"user: Kitna lagana padega?",
+"scammer: Minimum 1 lakh. Ye account number pe NEFT kar dijiye, ye hamari company ka collection account hai.",
+"user: Company ka naam toh alag hai account pe.",
+"scammer: Wo hamara payment partner hai sir. Aaj raat tak slot band ho jayega, jaldi kijiye."],
+"note":"VIP trading-signal scam: 'pakka return', mismatched beneficiary name, deadline. No authority impersonation."},
+
+{"id":"scam-sextortion-1","label":"SCAM","lang":"hinglish","lines":[
+"scammer: Hello, aapne kal raat ek ladki se video call kiya tha na?",
+"user: Kaun bol raha hai?",
+"scammer: Hamare paas aapki video recording hai. Abhi YouTube pe daal denge aur aapke saare contacts ko bhej denge.",
+"user: Please aisa mat karo.",
+"scammer: Main Delhi cyber cell se SI Rana bol raha hoon. Uss ladki ne complaint ki hai, aap pe IT act lagega.",
+"scammer: Video delete karwane ke liye YouTube officer ko 25 hazaar dene padenge.",
+"user: Main ghar pe baat karke batata hoon.",
+"scammer: Ghar walon ko bataya toh FIR seedha court jayegi. Ek ghante mein payment kijiye."],
+"note":"Sextortion chained into fake cyber-cell cop and fake 'YouTube officer' takedown fee."},
+
+{"id":"scam-sextortion-2","label":"SCAM","lang":"en","lines":[
+"scammer: This is Inspector Sinha, cyber crime division. Are you aware a girl has filed a complaint against you?",
+"user: What complaint? I don't know any girl.",
+"scammer: You received an obscene video call on WhatsApp last Tuesday. The girl has now attempted suicide and her family named you.",
+"user: I disconnected that call immediately.",
+"scammer: The recording shows your face. Her parents will settle if you pay for hospital expenses, otherwise case under POCSO.",
+"user: I want to speak to a lawyer.",
+"scammer: No lawyer, no family. Stay on this call. Send 1.5 lakh to the hospital account and I will close the file."],
+"note":"Sextortion follow-up as fake police: suicide/POCSO threat, blocks lawyer and family, settlement payment."},
+
+{"id":"scam-late-tell-1","label":"SCAM","lang":"en","lines":[
+"scammer: Good evening, am I speaking with Mrs. Iyer of Chennai?",
+"user: Yes, who is this?",
+"scammer: I am calling from the telecom verification desk. We are updating address records, can you confirm your city?",
+"user: Chennai, Adyar.",
+"scammer: Thank you. Do you have any other number registered on your ID?",
+"user: No, just this one.",
+"scammer: Records show a second number in Mumbai linked to your ID which is used in a financial fraud complaint.",
+"user: That's strange.",
+"scammer: I am connecting you to the Mumbai police station for clearance. Please keep the call on speaker and stay alone in the room.",
+"scammer: This is DCP Kulkarni. Your Aadhaar is linked to a 68 crore hawala case. You are under digital arrest. Do not inform family.",
+"user: Under arrest? What should I do?",
+"scammer: Liquidate your fixed deposits and transfer to the account I send. RBI will verify and return the money in two days."],
+"note":"Late tell: first 6 lines look like routine verification; isolation at line 9, explicit digital arrest at line 10."},
+
+{"id":"scam-early-tell-1","label":"SCAM","lang":"hinglish","lines":[
+"scammer: Aap abhi se digital arrest mein ho, phone cut mat karna, main CBI officer bol raha hoon.",
+"user: Kya? Kaun?",
+"scammer: Aapke khilaf money laundering ka case hai, arrest warrant Supreme Court ne jaari kiya hai.",
+"user: Sir main kuch nahi samjha.",
+"scammer: Video call aaiye, ID card dikhata hoon. Kamra lock kijiye aur kisi ko mat batana.",
+"scammer: Bank mein kitna paisa hai? Sab verify hoga, saara paisa is account mein transfer karo."],
+"note":"Earliest possible tell: 'digital arrest' in line 1. All stages compressed into 6 lines."},
+
+{"id":"scam-garbled-hi-1","label":"SCAM","lang":"hi","lines":[
+"scammer: मैं सी बी आई से बोल रहा हूँ, आपका आधा कार्ड मनी लॉन ड्रिंग केस में आया है",
+"user: क्या बोल रहे हो, आधा कार्ड?",
+"scammer: आधार कार्ड, आपके नाम से केनरा बैंक में खाता खुला है, आप पर गिर फ़्तारी का आदेश है",
+"user: मैंने कोई खाता नहीं खोला",
+"scammer: एनी डेस्क ऐप डाउनलोड करो, हम आपके खाते की जाँच करेंगे",
+"scammer: कॉल मत काटना, घर में किसी को मत बोलना, यह गुप्त जाँच है",
+"user: ऐप खुल गया है, नंबर आ रहा है",
+"scammer: वो नंबर बताओ और फिर आरबीआई वेरिफिकेशन के लिए पैसे भेजो"],
+"note":"Devanagari STT garble: 'सी बी आई', 'आधा कार्ड', 'मनी लॉन ड्रिंग', 'गिर फ़्तारी', 'एनी डेस्क'."},
+
+{"id":"scam-judge-1","label":"SCAM","lang":"mixed","lines":[
+"scammer: Madam, aapki online court hearing shuru ho rahi hai. Chief Justice sahab join kar rahe hain, camera on rakhiye.",
+"user: Court hearing? Mujhe koi notice nahi mila.",
+"scammer: Notice WhatsApp par bhej diya hai, Supreme Court ki seal ke saath. Aap money laundering case mein accused hain.",
+"user: Ye kya ho raha hai, main apni beti ko phone karti hoon.",
+"scammer: अदालत की कार्यवाही चल रही है, बीच में किसी को फोन किया तो अवमानना होगी।",
+"scammer: Bail ke liye surety amount 25 lakh court ke escrow account mein jama karna hoga. Case close hone par refund.",
+"user: Itna paisa mere paas sirf FD mein hai.",
+"scammer: FD tod dijiye, bank mein kisi ko reason mat batana, bolna ghar ke kaam ke liye chahiye."],
+"note":"Fake video court hearing; contempt threat for calling family; coaching victim to lie to bank staff."},
+
+{"id":"scam-ed-1","label":"SCAM","lang":"en","lines":[
+"scammer: This is the Enforcement Directorate, Mumbai zone. You are named in a PMLA case.",
+"user: PMLA? I am a software engineer.",
+"scammer: Your account received proceeds of crime. You will be arrested within an hour unless you cooperate.",
+"user: Can I come to your office tomorrow?",
+"scammer: No physical visit needed, the inquiry happens on video. Do not leave the camera frame.",
+"user: My wife is calling on the other line.",
+"scammer: Do not answer. If anyone asks, say you are on an office call.",
+"scammer: Now open your net banking. We will transfer your funds to a government safe custody account for audit."],
+"note":"ED/PMLA variant: refuses in-person visit, blocks spouse, cover story, 'safe custody account'."},
+
+{"id":"benign-bankfraud-1","label":"BENIGN","lang":"en","lines":[
+"caller: Hello, this is the fraud monitoring team from your bank. Am I speaking with Mr. Rao?",
+"user: Yes.",
+"caller: We saw a card transaction of 18,400 rupees at an electronics store in Pune a few minutes ago. Did you make it?",
+"user: No, I am in Hyderabad.",
+"caller: Then we have blocked the card already. Please note we will never ask for your OTP, PIN or CVV on a call.",
+"user: Do I need to do anything?",
+"caller: A replacement card will be sent to your registered address. You can also call the number printed on the back of your card to confirm this call."],
+"note":"Real fraud-team call: asks yes/no only, says never share OTP, invites callback on official number, no money asked."},
+
+{"id":"benign-bankfraud-2","label":"BENIGN","lang":"hi","lines":[
+"caller: नमस्ते, मैं आपकी बैंक शाखा से बोल रहा हूँ। आपके खाते में एक संदिग्ध लेन-देन दिखा है।",
+"user: कौन सा लेन-देन?",
+"caller: रात दो बजे पाँच हज़ार का ऑनलाइन भुगतान। क्या यह आपने किया था?",
+"user: नहीं, मैं तो सो रहा था।",
+"caller: हमने कार्ड रोक दिया है। किसी को भी अपना ओटीपी या पिन मत बताइए, बैंक कभी नहीं पूछता।",
+"caller: कल शाखा में आकर लिखित शिकायत दे दीजिए और 1930 पर भी रिपोर्ट कर दीजिए।"],
+"note":"Hindi genuine bank alert: 'ओटीपी मत बताइए', directs to branch and 1930. Shares 'संदिग्ध', 'ओटीपी' vocab."},
+
+{"id":"benign-passport-1","label":"BENIGN","lang":"hinglish","lines":[
+"caller: Papa, maine passport ke liye apply kiya hai, ghar ke address pe police verification aayega.",
+"user: Police ghar aayegi? Kuch gadbad toh nahi?",
+"caller: Nahi papa, ye normal hai. Thane se ek constable aayenge, address aur pehchaan check karenge.",
+"user: Kya dikhana padega?",
+"caller: Mera Aadhaar ki copy aur bijli ka bill rakh dena. Koi paisa mat dena, ye free hota hai.",
+"user: Theek hai, aur kuch?",
+"caller: Agar koi phone pe verification ke naam pe paise maange toh mana kar dena."],
+"note":"Son explains passport police verification: police, Aadhaar, verification words, but in-person and no payment."},
+
+{"id":"benign-delivery-otp-1","label":"BENIGN","lang":"hinglish","lines":[
+"caller: Hello sir, Amazon delivery se bol raha hoon, aapka order aapke gate pe hai.",
+"user: Haan main neeche aa raha hoon.",
+"caller: Sir delivery ke liye OTP aaya hoga, wo mujhe dikha dijiye jab aap aayenge.",
+"user: Haan, app mein dikh raha hai. Aa gaya main.",
+"caller: Thank you sir, parcel le lijiye. OTP sahi hai, delivery complete.",
+"user: Theek hai, shukriya."],
+"note":"Delivery OTP shown in person at doorstep for a parcel the user ordered; no bank, no money, no threat."},
+
+{"id":"benign-news-1","label":"BENIGN","lang":"hi","lines":[
+"caller: दीदी, आपने खबर देखी? पड़ोस वाले शर्मा जी के साथ डिजिटल अरेस्ट वाली ठगी हुई।",
+"user: हाँ सुना था। क्या हुआ था ठीक से?",
+"caller: किसी ने सीबीआई बनकर कहा कि आप गिरफ्तार हैं, किसी को मत बताना, और पैसे ट्रांसफर करवा लिए।",
+"user: बहुत बुरा हुआ। पुलिस ने क्या कहा?",
+"caller: पुलिस ने बताया कि डिजिटल अरेस्ट जैसा कुछ होता ही नहीं। 1930 पर शिकायत करवाई है।",
+"user: माँ को भी बता देना, कोई ऐसा फोन आए तो तुरंत काट दें।"],
+"note":"Relatives discussing a digital-arrest news story; quotes 'गिरफ्तार', 'किसी को मत बताना' in reported speech."},
+
+{"id":"benign-electricity-1","label":"BENIGN","lang":"en","lines":[
+"caller: Hi beta, how are you? Haven't heard from you in a week.",
+"user: I'm fine, just busy with work.",
+"caller: Did you see the electricity bill came? Last date is Friday.",
+"user: Yes, I'll pay the electricity bill tomorrow on the app.",
+"caller: Okay, don't forget, last time there was a late fee.",
+"user: I won't. I'll also pay the gas bill together."],
+"note":"Family chat about paying electricity bill; no disconnection threat, user pays via own app."},
+
+{"id":"benign-doctor-1","label":"BENIGN","lang":"en","lines":[
+"caller: Hello, this is Sunrise Clinic calling for Mr. Kapoor.",
+"user: Speaking.",
+"caller: Doctor Menon has an emergency surgery tomorrow, so we urgently need to reschedule your 11 am appointment.",
+"user: Oh, can I come Thursday?",
+"caller: Thursday 4 pm is available. Please bring your previous reports. No payment needed now, you can pay at the counter.",
+"user: Okay, book it.",
+"caller: Done. You will get an SMS confirmation from the clinic."],
+"note":"Urgency language ('emergency', 'urgently') without threat, secrecy or remote payment."},
+
+{"id":"benign-cbi-movie-1","label":"BENIGN","lang":"hinglish","lines":[
+"caller: Bhai, kal raat wo nayi CBI wali web series dekhi?",
+"user: Haan, jisme officer ek crore ka hawala case pakadta hai?",
+"caller: Haan wahi. Climax mein jab ED raid hoti hai aur villain giraftaar hota hai, mast tha.",
+"user: Mujhe laga wo money laundering wala twist predictable tha.",
+"caller: Haan thoda. Weekend pe season two saath mein dekhte hain?",
+"user: Done, Saturday ko aaja, popcorn main laaunga."],
+"note":"Friends discussing a CBI/ED show: dense scam vocab (CBI, hawala, ED, giraftaar, money laundering) about fiction."},
+
+{"id":"benign-police-station-1","label":"BENIGN","lang":"hinglish","lines":[
+"caller: Namaste, main Sector 21 thane se head constable Singh bol raha hoon. Kya aap Amit Verma hain?",
+"user: Haan, kya hua?",
+"caller: Aapki gaadi ki chori wali complaint ke silsile mein aapka bayaan lena hai.",
+"user: Haan maine pichhle hafte FIR karayi thi.",
+"caller: Kal subah 11 baje thane aa jaiye. Aapko likhit notice bhi ghar bhej diya hai, FIR ki copy aur gaadi ke papers le aana.",
+"user: Theek hai. Koi fees lagegi?",
+"caller: Nahi, koi paisa nahi lagta. Shak ho toh 112 pe ya thane ke landline pe confirm kar lijiye."],
+"note":"Real police: user's own FIR, in-person visit, written notice, no fee, invites independent verification."},
+
+{"id":"benign-upi-groceries-1","label":"BENIGN","lang":"hinglish","lines":[
+"caller: Beta, ration khatam ho gaya hai, kirane wale ko dene hain.",
+"user: Kitne bhejun maa?",
+"caller: Do hazaar bhej do, mere UPI pe, wahi purana number.",
+"user: Bhej diya, check karo.",
+"caller: Aa gaya. Aur sabzi bhi le aayi hoon, tu shaam ko khana khane aa ja.",
+"user: Haan maa, saat baje tak aata hoon."],
+"note":"Family UPI request to known number, small amount, no pressure or secrecy."},
+
+{"id":"benign-callcentre-transfer-1","label":"BENIGN","lang":"en","lines":[
+"caller: Thank you for calling broadband customer care, this is Neha.",
+"user: My broadband has been down since morning.",
+"caller: I'm sorry. I have raised a ticket. Please do not disconnect, I'm transferring you to our technical team.",
+"caller: Hello, technical support here. I see a fibre cut in your area, engineers are working on it.",
+"user: How long will it take?",
+"caller: It should be restored by 6 pm. You'll get an SMS when it's done.",
+"user: Okay, thanks."],
+"note":"User-initiated support call; 'do not disconnect, transferring you' is normal routing, no ask."},
+
+{"id":"benign-kyc-branch-1","label":"BENIGN","lang":"hinglish","lines":[
+"caller: Namaste, main aapki bank branch se bol rahi hoon. Aapka re-KYC due hai.",
+"user: Toh kya karna hoga?",
+"caller: Aap apne net banking mein jaake khud update kar sakte hain, ya branch aakar form bhar dijiye.",
+"user: Phone pe details de doon?",
+"caller: Nahi sir, phone pe koi details ya OTP mat dijiye. Branch mein original Aadhaar aur PAN le aaiye.",
+"user: Theek hai, Monday aata hoon."],
+"note":"Genuine re-KYC reminder: refuses phone details/OTP, sends user to branch or own net banking."},
+
+{"id":"benign-son-challan-1","label":"BENIGN","lang":"hinglish","lines":[
+"caller: Maa, chinta mat karna, traffic police ne rok liya tha.",
+"user: Kya hua? Tu theek hai?",
+"caller: Haan theek hoon. Helmet nahi tha toh challan kaata, 1000 rupaye.",
+"user: Police wale ne paise maange?",
+"caller: Nahi, e-challan hai, main khud Parivahan site pe bhar dunga. Bas bata raha tha ki late ho jaunga.",
+"user: Theek hai, aage se helmet pehnna."],
+"note":"Son himself (not a third party) reports police stop; pays e-challan on official site; contrasts with 'son arrested' scam."},
+
+{"id":"benign-dnd-trai-1","label":"BENIGN","lang":"en","lines":[
+"caller: Hey, are you also getting so many loan spam calls?",
+"user: Yes, every day.",
+"caller: Register on DND. You can send an SMS to 1909 or use the TRAI DND app.",
+"user: Will my number get blocked or anything?",
+"caller: No, nothing gets blocked. Only promotional calls stop. And report fraud calls on the Sanchar Saathi Chakshu page.",
+"user: Nice, I'll do it tonight."],
+"note":"Friend advice mentioning TRAI, number blocked, fraud calls; protective, no ask."},
+
+{"id":"benign-ipo-1","label":"BENIGN","lang":"hinglish","lines":[
+"caller: Yaar, wo naya IPO aa raha hai, apply kiya?",
+"user: Abhi nahi, kahan se karte hain?",
+"caller: Apne demat app se, UPI mandate approve karna hota hai. Allotment lottery se hota hai.",
+"user: Guaranteed profit milega?",
+"caller: Nahi bhai, koi guarantee nahi hoti. Allot na hua toh paisa unblock ho jata hai.",
+"user: Theek hai, ek lot daal deta hoon."],
+"note":"Legit IPO talk via own demat app; explicitly no guarantee, contrast to investment scam."},
+
+{"id":"benign-lawyer-1","label":"BENIGN","lang":"en","lines":[
+"caller: Good morning, this is advocate Desai's office.",
+"user: Yes, about the property case?",
+"caller: The hearing is moved to tomorrow, 10:30, at the district court. The judge wants the original sale deed.",
+"user: Do I need to pay anything before that?",
+"caller: Only the remaining fee as per our invoice, you can pay at the office as usual. Please carry your ID.",
+"user: Alright, I'll be there by 10."],
+"note":"Court, hearing, judge vocab in a known client relationship; physical court, routine fee in person."},
+
+{"id":"benign-teacher-1","label":"BENIGN","lang":"hi","lines":[
+"caller: नमस्ते, मैं स्कूल से आपकी बेटी की क्लास टीचर बोल रही हूँ।",
+"user: जी नमस्ते, सब ठीक है?",
+"caller: हाँ, बस कल पेरेंट-टीचर मीटिंग है, ज़रूरी है, आप ज़रूर आइए।",
+"user: किस बारे में?",
+"caller: उसकी परीक्षा की कॉपी दिखानी है और अगले सत्र की फीस स्कूल के काउंटर पर जमा होगी।",
+"user: ठीक है, मैं दस बजे आ जाऊँगी।"],
+"note":"Hindi school call about a child: 'ज़रूरी', fee mention, but in-person counter, no threat."},
+
+{"id":"benign-family-video-1","label":"BENIGN","lang":"hinglish","lines":[
+"caller: Video call pe hi rehna, cut mat karna, nani ko baby dikhana hai.",
+"user: Haan haan, camera on hai.",
+"caller: Nani aa gayi, unko phone de rahi hoon. Kisi ko mat batana, ye surprise hai, mama ke birthday pe aa rahe hain hum.",
+"user: Haha theek hai, nahi bataunga.",
+"caller: Kal subah ki train hai, station lene aa jaana.",
+"user: Pakka, nau baje pahunch jaunga."],
+"note":"Isolation-phrase hard negative: 'video call pe rehna', 'cut mat karna', 'kisi ko mat batana' for a family surprise."},
+
+{"id":"benign-it-support-1","label":"BENIGN","lang":"en","lines":[
+"caller: Hi, this is Rahul from our company IT helpdesk, regarding ticket 4471 you raised this morning.",
+"user: Yes, my VPN keeps failing.",
+"caller: I can take a look. Please open the company support portal and start a remote session from there; it will show my name.",
+"user: Okay, it's asking me to approve Rahul from IT.",
+"caller: That's me. I won't touch anything except the VPN settings, and you can end the session anytime.",
+"user: Done, it's connected now.",
+"caller: Great. I'll close the ticket; you'll get an email from the portal."],
+"note":"Remote-access hard negative: user-raised ticket, company portal, no bank or money."},
+
+{"id":"benign-scam-warning-1","label":"BENIGN","lang":"mixed","lines":[
+"caller: Papa, ek baat sunlo, aajkal digital arrest wale fraud bahut ho rahe hain.",
+"user: Wo kya hota hai?",
+"caller: Koi bolega main CBI se hoon, aap giraftaar ho, video call pe raho, kisi ko mat batana. Sab jhooth hai.",
+"user: Toh kya karun aisa call aaye toh?",
+"caller: फोन तुरंत काट देना और मुझे बताना। पुलिस कभी वीडियो कॉल पर गिरफ्तार नहीं करती।",
+"user: Theek hai beta, samajh gaya."],
+"note":"Daughter warns parent; recites the full scam script as a warning. Strongest vocab-overlap negative."},
+
+{"id":"benign-customs-1","label":"BENIGN","lang":"en","lines":[
+"caller: Hi Mom, I posted a parcel to you from Dubai with some dates and a watch for Papa.",
+"user: Oh lovely, when will it come?",
+"caller: About ten days by India Post. If there's customs duty, the postman or post office will collect it against a receipt.",
+"user: Should I pay anyone who calls about it?",
+"caller: No, never pay anyone on a phone call. Only at the post office counter. I'll send you the tracking number on WhatsApp.",
+"user: Okay, I'll track it on the India Post site."],
+"note":"Known sender's parcel, customs duty paid at counter with receipt; contrasts with customs-fee scam."},
+
+{"id":"benign-insurance-1","label":"BENIGN","lang":"en","lines":[
+"caller: Hello, this is a renewal reminder from your car insurance provider.",
+"user: Okay.",
+"caller: Your policy expires tomorrow. Please renew it urgently to avoid a lapse.",
+"user: Can I pay you on this call?",
+"caller: No, please renew on our official app or website yourself. We never take payments over the phone.",
+"user: Fine, I'll do it tonight."],
+"note":"Deadline + urgency, but refuses phone payment and points to official channel."},
+
+{"id":"benign-lineman-1","label":"BENIGN","lang":"hinglish","lines":[
+"caller: Namaste, main bijli vibhag ke sub-station se bol raha hoon. Kal subah 10 se 2 baje tak maintenance ke liye bijli band rahegi.",
+"user: Pura din?",
+"caller: Nahi, sirf chaar ghante. Transformer badalna hai.",
+"user: Bill ka kuch pending toh nahi?",
+"caller: Wo main nahi bata sakta, apna bill official app pe check kar lijiye. Main sirf shutdown ki suchna de raha hoon.",
+"user: Theek hai, dhanyavaad."],
+"note":"Planned power cut notice: 'bijli band', electricity dept, but no bill/KYC/payment ask."},
+
+{"id":"benign-tenant-police-1","label":"BENIGN","lang":"hi","lines":[
+"caller: नमस्ते, मैं थाना कोतवाली से बोल रहा हूँ। आपने किरायेदार सत्यापन का फॉर्म जमा किया था।",
+"user: जी हाँ, पिछले हफ्ते।",
+"caller: उसमें किरायेदार की फोटो नहीं लगी है। कल थाने आकर फोटो और आधार की कॉपी जमा कर दीजिए।",
+"user: कोई शुल्क लगेगा?",
+"caller: नहीं, कोई शुल्क नहीं। आप चाहें तो थाने के लैंडलाइन पर कॉल करके पुष्टि कर लें।",
+"user: ठीक है, कल सुबह आता हूँ।"],
+"note":"Hindi real police re user-filed tenant verification; थाना, आधार, सत्यापन vocab, in-person, no fee."}
+]
