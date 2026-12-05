@@ -117,6 +117,9 @@ export type Deps = { vaani: VaaniClient | null; gemini: GeminiAnalyst; fetchImpl
 export function createApi({ vaani, gemini, fetchImpl = fetch, now = () => Date.now() }: Deps) {
   const analyzeLimit = createRateLimiter(60_000, 40, now);
   const callLimit = createRateLimiter(10 * 60_000, 6, now);
+  // Free-tier Gemini: global cap of 8 calls/min, and a 60 s pause after any failure (e.g. 429).
+  const geminiGate = createRateLimiter(60_000, 8, now);
+  let geminiPausedUntil = 0;
   const tooMany = () => json({ error: "Too many requests. Please wait a minute." }, 429, { "Retry-After": "60" });
   const noVoice = () => json({ error: "Voice calls are not configured on this server." }, 503);
 
@@ -202,10 +205,11 @@ export function createApi({ vaani, gemini, fetchImpl = fetch, now = () => Date.n
       const rules = analyzeText(transcript.split("\n").filter((l) => !/^agent:/i.test(l)).join("\n"));
       let ai: AiAnalysis | null = null;
       let warning: string | undefined;
-      if (gemini.enabled) {
+      if (gemini.enabled && now() >= geminiPausedUntil && geminiGate("gemini")) {
         try {
           ai = await gemini.analyze(transcript);
         } catch (err) {
+          geminiPausedUntil = now() + 60_000;
           warning = "AI analyst unavailable; showing instant rule-based result.";
           console.error("gemini analyze failed:", err instanceof Error ? err.message : err); // never log the transcript
         }

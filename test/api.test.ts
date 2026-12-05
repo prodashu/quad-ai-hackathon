@@ -74,6 +74,26 @@ test("analyze falls back to rules when Gemini fails, and says so", async () => {
   assert.ok(body.risk > 0);
 });
 
+test("Gemini is paused for 60 s after a failure, then retried (free-tier friendly)", async () => {
+  let t = 0;
+  let calls = 0;
+  const api = createApi({ vaani: null, gemini: gemini(async () => { calls++; throw new Error("429"); }), now: () => t });
+  const ask = () => api.analyze(post("/api/analyze", { transcript: "USER: CBI officer" }));
+  await ask();
+  await ask();
+  assert.equal(calls, 1);
+  t = 60_000;
+  await ask();
+  assert.equal(calls, 2);
+});
+
+test("Gemini calls are capped at 8 per minute across all users", async () => {
+  let calls = 0;
+  const api = createApi({ vaani: null, gemini: gemini(async () => (calls++, AI)) });
+  for (let i = 0; i < 10; i++) await api.analyze(post("/api/analyze", { transcript: "USER: CBI officer" }, `7.7.7.${i}`));
+  assert.equal(calls, 8);
+});
+
 test("analyze ignores PauseLine's own warnings when scoring", async () => {
   const api = createApi({ vaani: null, gemini: gemini() });
   const res = await api.analyze(post("/api/analyze", { transcript: "AGENT: This is a digital arrest scam. Do not transfer money or share OTP." }));
