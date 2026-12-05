@@ -1,92 +1,71 @@
-# Build plan v2: SecondEar, a live AI guard for digital-arrest calls
+# Build plan v4: PauseLine, the AI helpline you call BEFORE you pay
 
-Updated at 11:15 IST, after the second round of research (`.context/research_notes.md`, "Round 2").
-Event facts: `HACKATHON.md`. Brief: `.context/challenge_brief.txt`.
+Updated 11:40 IST. The user wants it to win on all four: a live wow demo, cutting-edge AI, real-life usefulness, and a top AI-grader score.
+Earlier ideas (v1 text checker, v2 SecondEar, v3 family-armed Ruko, "Is it really you?", AI Dadi, liveness challenge) were rejected.
+Event facts are in `HACKATHON.md`. The brief is in `.context/challenge_brief.txt`. Research is in `.context/research_notes.md`. Vaani API notes are in `.context/vaani_api.md`.
 
-## Why v1 was not good enough
+## The insight
 
-v1 asked a panicking 70-year-old to **type** a summary of the call while the fake officer is watching on video. That doesn't work for the brief's real user, who is "scared and rushed" and needs help "in the moment, while the pressure is on".
-
-## The gap (from research)
-
-| Existing tool | Why it misses digital arrest |
-|---|---|
-| Google Scam Detection (Gemini Nano) | Pixel 9+ only, regular phone calls only |
-| Truecaller AI Call Scanner | Premium, its own dialer only, only detects whether the voice is AI and not the scam script, no WhatsApp |
-
-**Digital arrest happens on WhatsApp and Skype video calls that last for days.** Cases: 15 days and about ₹15 crore, 16 days on WhatsApp video, 3 days with "don't disconnect", ₹81 lakh over 5 days. Nothing listens to those calls.
+- **1930 is built for after you have lost money. Nothing exists for the moment before.**
+- In a digital arrest, the victim has hours of doubt and nobody "safe" to ask. Police feel scary, family is "forbidden", and Google results look fake.
+- **A phone number fixes both earlier objections.** It works on any phone (even a ₹1,000 feature phone), needs no app, no internet and no setup, and there's nothing to install in advance. You only remember a number, like 112 or 1930. It can be printed on passbooks, pension slips and ATM screens, or sent by banks.
 
 ## The product
 
-**SecondEar: put the call on speaker and open SecondEar on any phone, tablet or laptop nearby. Then tap one big button.**
+**PauseLine: call it, talk like you'd talk to a calm friend, and in about 2 minutes you know whether it's a scam and what to do.**
 
-1. It **listens live** (Chrome Web Speech, `en-IN`) and shows the caller's words as they come.
-2. It **detects the scam script as it unfolds**, in two layers:
-   - an instant rule engine
-   - Gemini, which reads the rolling transcript every few seconds and returns the stage, the tactics and a risk score
-3. A **pressure meter** rises with each tactic, and each one gets a time-stamped card with a plain-English fact. Examples: *Fake authority*, "CBI never calls about parcels"; *Isolation*, "Real police never tell you to hide it from family"; *Stay on camera*, "There is no such thing as a 'digital arrest' in Indian law"; *Money for verification*, "No agency verifies funds by transfer".
-4. When the risk crosses the threshold:
-   - **full-screen red alert** with a **spoken warning out loud** ("This call matches a digital arrest scam. You are not under arrest. You can hang up.")
-   - because it's spoken on speaker, it **breaks the spell for the victim**, and the scammer hears it too
-5. **Break the silence:** one tap sends a WhatsApp message to a trusted person, with an **auto-written summary of what the caller claimed**. There are also big buttons for `tel:1930` and `tel:112`.
-6. **No mic? Can't talk?** A type or paste box and "Try a demo call" (a scripted call replayed into the same pipeline) still work.
+1. **Voice agent (Vaani, real time):** calm, slow, simple English.
+   - It asks three things: who called, what they want you to do, and whether they told you to keep it secret.
+   - It names the scam ("This is a digital arrest scam. There is no such thing as arrest over a video call."), gives the exact sentence to say and hang up, and tells you what to do next.
+2. **Analyst agent (Gemini), running on the live transcript:**
+   - detects the scam stage and tactics, and scores the risk
+   - **extracts the evidence** the scammer gave: phone numbers, UPI IDs, bank accounts, fake names and badge numbers
+   - writes a ready complaint for Chakshu (Sanchar Saathi) / cybercrime.gov.in
+3. **Isolation breaker:** if the victim agrees, PauseLine **phones a family member** (Vaani outbound call): "Ramesh just called PauseLine about a fake CBI officer demanding money. Please call him now."
+4. **Live dashboard (web):**
+   - live captions, plus tactic cards that light up as they're detected
+   - a risk meter
+   - the evidence the scammer gave, pulled out of the call
+   - the family-alert status
 
-**Pitch hook:** "Scammers keep you on the line and keep you alone. SecondEar is the friend in the room who hears the script and says STOP, on any phone and any call app, with no install."
+   It's what the helpline operators, 1930 and I4C would see. On stage, it's the visual wow.
 
-**Live demo for the jury:** play a fake-CBI call from a phone on speaker. SecondEar, on the laptop, turns red within about 30 to 60 seconds and says the warning out loud.
+## Live demo (3 min)
+
+1. A judge taps "PauseLine calls you" and gives their number. Their phone rings.
+2. They play a scared victim ("CBI says my Aadhaar is linked to a drugs parcel..."). The AI answers live, in voice.
+3. Meanwhile the projector shows the dashboard: tactics lighting up, risk at 90%+, the scammer's UPI ID extracted.
+4. When the call ends, a second judge's phone rings. It's the family alert.
+
+## How it hits all four
+
+| Want | How |
+|---|---|
+| Live wow | The judges' phones ring, they talk to the AI, and the dashboard reacts live |
+| Cutting-edge AI | A real-time voice agent (STT → LLM → TTS) plus a Gemini analyst agent: multi-agent, structured extraction, live captions |
+| Real-life usefulness | One number on any phone. No app, no setup, no reading. Voice-first suits the elderly and the non-literate. Fills the gap before 1930. |
+| AI grader | Hook stage, digital arrest / fake police (the brief's exact items), English, clean modules, tests, server-side keys, accessible dashboard |
 
 ## Brief fit
 
-| Brief says | SecondEar |
-|---|---|
-| Pick one stage | **The hook**: it fights both levers the brief names, "stay on the line" and "keep it secret" |
-| Pick one scam, go deep | Digital arrest by fake police or CBI, which also covers the "pressure and urgency tactics" item |
-| Stop it before money or data is lost | It alerts while the call is still going, before any transfer |
-| Not tech-savvy, scared and rushed | One button. No typing, no install, no account. Large text and spoken output. |
-| Build in English | UI, code, README and speech are all English |
-| Works for them, not just a demo | Any browser on any second device. It handles WhatsApp, Skype and phone calls alike, because it listens to the room. |
+- **Stage:** the hook. It counters "stay on the line" (it gives the exit sentence) and "keep it secret" (it calls the family).
+- **Scam:** digital arrest / fake police or CBI, the brief's own items.
+- **"Before any money or data is lost":** that's the whole point. 1930 is for after.
 
-## AI grader checklist
+## Build (deadline 14:00, submissions at 12:45 and 13:35)
 
-| Criterion | How we meet it |
-|---|---|
-| Problem alignment | README maps each brief line to a feature |
-| Code quality | `src/rules.js`, `src/gemini.js`, `src/server.js`, `public/app.js`. Small, with JSDoc. |
-| Security | Gemini key only on the server, `helmet` CSP, rate limit, input caps, nothing stored or logged, transcript stays in the browser except the analysed window |
-| Efficiency | Rules run instantly in the browser. Gemini Flash is called at most every 8 s, only when the text has changed, on the last ~1,500 characters. No framework and no build step. |
-| Testing | `node --test`: rule cases (scam vs normal call), API tests with a mocked Gemini, Gemini-down fallback, input validation |
-| Accessibility | `aria-live` alerts, WCAG AA contrast, 48px+ targets, keyboard support, spoken output, honours `prefers-reduced-motion` |
-| Google services | Gemini API, Cloud Run, Chrome Web Speech |
+- **Server:** Node 22 and Express, `src/`.
+  - `POST /api/call/web` → Vaani `trigger-call` (webrtc) returns a token, the room URL and the captions URL
+  - `POST /api/call/phone` → Vaani telephony, with an India E.164 check and a strict rate limit
+  - `POST /api/analyze` → Gemini returns the stage, tactics, risk, evidence and a complaint draft (JSON schema), merged with the instant rule engine (regex plus noisy-OR, per `.context/research_notes.md`)
+  - `POST /api/alert-family` → Vaani telephony with a `modify_agent` prompt that carries the summary
+- **Web:** `public/` is plain HTML, CSS and JS, with the LiveKit client from a CDN for the in-browser call. The dashboard listens to the Vaani live captions.
+- **Agent:** created once with `scripts/create-agent.mjs`, and its `VAANI_AGENT_ID` goes in `.env`.
+- **Tests:** `node --test` covers the rules, the risk score, input validation, and the API with Vaani and Gemini mocked.
+- **Deploy:** Cloud Run (`gcloud run deploy pauseline --source .`), with the keys as env vars.
 
-**Algorithm check** (per the user's global CLAUDE.md): one research agent compares approaches for live tactic scoring (weighted regex vs Aho-Corasick vs decaying risk). The chosen one is named in a code comment.
+## Risks and fallbacks
 
-## Stack
-
-- Node 22 and Express, plus `@google/genai`, `helmet` and `express-rate-limit`.
-- `POST /api/analyze {transcript}` returns `{risk, stage, tactics[], summary, say_this}`, using a JSON schema.
-- One rules module, shared by the browser and the tests.
-- `public/` is plain HTML, CSS and JS.
-- Deploy: `gcloud run deploy secondear --source . --region asia-south1 --allow-unauthenticated`, with the `GEMINI_API_KEY` env var.
-
-## Timeline (submissions close at 14:00)
-
-| Time | Step |
-|---|---|
-| 11:15 to 11:25 | You: Gemini key and GCP project id. Me: scaffold. |
-| 11:25 to 11:40 | Deploy the skeleton to Cloud Run (proves the deploy path works) |
-| 11:40 to 12:30 | Live listening, rule engine, Gemini analysis, meter, alert, spoken warning, actions |
-| 12:30 to 12:45 | Tests, README, security and accessibility pass. Push, redeploy, check in incognito. Post on LinkedIn. |
-| **12:45** | **Submission 1.** Read the grader's feedback. |
-| 12:45 to 13:30 | Fix the feedback. Add the demo call and the type box. Retest. |
-| **13:30 to 13:40** | **Submission 2, only if clearly better** (the latest counts) |
-
-## Risks
-
-- **Speech recognition on a speakerphone with Indian accents:** the type box and demo call are fallbacks, and the rules accept partial matches.
-- **Chrome on Android stops recognition after silence:** restart it automatically in the `onend` handler.
-- **The phone's own mic may be busy during a call:** the pitch says "a second device near the speaker". A family tablet or laptop is the use case.
-
-## Fallback options (if you prefer)
-
-- **v1 "Ruko" text checker:** the safest build, the least impressive.
-- **"Scam Drill":** Gemini role-plays a fake CBI officer to train people. The evidence is weak (prebunking effects of d ≈ 0.08 to 0.38), and it isn't "in the moment".
+- **Vaani telephony to Indian numbers is untested.** Test it first. If it fails, the demo uses the in-browser WebRTC call, and the family alert becomes a WhatsApp link.
+- **The live captions format is unknown.** If it can't be parsed in time, fetch `GET /api/transcript/{call_id}` after the call.
+- **If Gemini is down,** the rule engine still scores the call.

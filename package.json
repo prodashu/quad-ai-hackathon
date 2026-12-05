@@ -1,0 +1,23 @@
+{
+  "name": "pauseline",
+  "version": "1.0.0",
+  "description": "PauseLine: the AI helpline you call before you pay. Stops digital-arrest scams at the hook stage.",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --env-file=.env --watch src/index.js",
+    "test": "node --test test/"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@google/genai": "^3.7.0",
+    "express": "^4.22.3",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "livekit-client": "^2.26.2"
+  }
+}
