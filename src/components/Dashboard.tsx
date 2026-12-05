@@ -398,7 +398,7 @@ export default function Dashboard() {
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
                     className={`px-4 py-3 text-lg leading-snug ${
-                      l.speaker === "agent" ? "ml-8 bg-card text-card-ink" : l.speaker === "scammer" ? "mr-8 border-l-4 border-maroon bg-[#f1e2dc]" : "mr-8 bg-chip"
+                      l.speaker === "agent" ? "ml-8 bg-card text-card-ink" : l.speaker === "scammer" ? "mr-8 border border-maroon/40 bg-[#f1e2dc]" : "mr-8 bg-chip"
                     }`}
                   >
                     <span className="block font-mono text-xs uppercase tracking-widest opacity-70">{who(l.speaker)}</span>
