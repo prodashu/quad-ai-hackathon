@@ -18,12 +18,20 @@ export class HttpError extends Error {
 }
 
 export type WebSession = { token: string; url: string; room: string; captionsUrl: string };
-export type PhoneCall = { phone: string; name: string; systemPrompt?: string; greeting?: string };
+export type Persona = { systemPrompt?: string; greeting?: string };
+export type PhoneCall = Persona & { phone: string; name: string };
 
 export type VaaniClient = {
-  startWebSession(): Promise<WebSession>;
+  startWebSession(p?: Persona): Promise<WebSession>;
   callPhone(p: PhoneCall): Promise<{ callId: string; captionsUrl: string }>;
 };
+
+/** Per-call persona override (Vaani merges it over the saved agent). */
+function modifyAgent(systemPrompt?: string, greeting?: string) {
+  if (!systemPrompt) return {};
+  const identity = { system_prompt: systemPrompt, ...(greeting ? { greeting_message: { agent_message: greeting } } : {}) };
+  return { modify_agent: { persona: { identity } } };
+}
 
 export function createVaaniClient(opts: { apiKey: string; agentId: string; fetchImpl?: typeof fetch }): VaaniClient {
   const { apiKey, agentId, fetchImpl = fetch } = opts;
@@ -46,24 +54,14 @@ export function createVaaniClient(opts: { apiKey: string; agentId: string; fetch
 
   return {
     /** Start an in-browser voice session with the PauseLine agent. */
-    async startWebSession() {
-      const d = await post("/api/trigger-call/", { agent_id: agentId, medium: "webrtc" });
+    async startWebSession({ systemPrompt, greeting } = {}) {
+      const d = await post("/api/trigger-call/", { agent_id: agentId, medium: "webrtc", ...modifyAgent(systemPrompt, greeting) });
       return { token: d.token, url: d.connection_url, room: d.room_name, captionsUrl: d.live_captions_url };
     },
 
     /** Have the PauseLine agent phone someone, with an optional per-call persona override. */
     async callPhone({ phone, name, systemPrompt, greeting }) {
-      const body: Record<string, unknown> = { agent_id: agentId, medium: "telephony", contact_number: phone, name };
-      if (systemPrompt) {
-        body.modify_agent = {
-          persona: {
-            identity: {
-              system_prompt: systemPrompt,
-              ...(greeting ? { greeting_message: { agent_message: greeting } } : {}),
-            },
-          },
-        };
-      }
+      const body = { agent_id: agentId, medium: "telephony", contact_number: phone, name, ...modifyAgent(systemPrompt, greeting) };
       const d = await post("/api/trigger-call/", body);
       return { callId: d.output?.call_id, captionsUrl: d.live_captions_url };
     },

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PauseLine dashboard: runs a live call (guardian merge, phone helpline or browser voice),
+ * PauseLine dashboard: runs a live guardian call (phone merge, or speakerphone through the browser),
  * streams captions, scores them instantly with the shared rule engine and every few
  * seconds with Gemini, and shows the safest (highest-risk) view.
  */
@@ -13,7 +13,6 @@ import type { Analysis } from "@/lib/api";
 type Speaker = "agent" | "user" | "scammer";
 type Line = { id: number; speaker: Speaker; text: string };
 type Phase = "idle" | "connecting" | "live" | "ended";
-type Mode = "guardian" | "helpline" | "web" | "demo";
 
 const ANALYZE_EVERY_MS = 8000;
 const PHONE_RE = /^(\+?91)?0?[6-9]\d{9}$/;
@@ -44,7 +43,6 @@ const input =
 
 export default function Dashboard() {
   const [phase, setPhase] = useState<Phase>("idle");
-  const [mode, setMode] = useState<Mode | null>(null);
   const [lines, setLines] = useState<Line[]>([]);
   const [server, setServer] = useState<Analysis | null>(null);
   const [status, setStatus] = useState({ text: "Ready.", error: false });
@@ -152,7 +150,7 @@ export default function Dashboard() {
     }
   }
 
-  function resetBoard(m: Mode) {
+  function resetBoard() {
     stopResources();
     an.current.seq += 1;
     clearTimeout(an.current.timer);
@@ -160,7 +158,6 @@ export default function Dashboard() {
     linesRef.current = [];
     setLines([]);
     setServer(null);
-    setMode(m);
   }
 
   function endCall(message: string) {
@@ -179,18 +176,16 @@ export default function Dashboard() {
   async function startPhone(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (phaseRef.current === "connecting" || phaseRef.current === "live") return;
-    const submitter = e.nativeEvent.submitter as HTMLButtonElement | null;
-    const m: Mode = submitter?.value === "helpline" ? "helpline" : "guardian";
     const phone = String(new FormData(e.currentTarget).get("phone") ?? "").replace(/[\s()-]/g, "");
     if (!PHONE_RE.test(phone)) return say("Enter a valid 10-digit Indian mobile number.", true);
-    resetBoard(m);
+    resetBoard();
     go("connecting");
-    say(m === "guardian" ? "PauseLine is calling you. Answer, then tap Merge (or Add call) to join it to your call." : "PauseLine is calling your phone…");
+    say("PauseLine is calling you. Answer, then tap Merge (or Add call) to join it to your call.");
     try {
       const res = await fetch("/api/session/phone", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, mode: m === "guardian" ? "guardian" : undefined }),
+        body: JSON.stringify({ phone }),
       });
       const s = await res.json();
       if (!res.ok) throw new Error(s.error || "Could not place the call");
@@ -206,7 +201,7 @@ export default function Dashboard() {
       es.onerror = () => endCall("Call ended.");
       cleanupRef.current.push(() => es.close());
       go("live");
-      say(m === "guardian" ? "Answer PauseLine's call and tap Merge. PauseLine will listen and warn you out loud." : "Your phone is ringing. Pick up and talk to PauseLine.");
+      say("Answer PauseLine's call and tap Merge. PauseLine will listen and warn you out loud.");
     } catch (err) {
       go("idle");
       say(`Could not call: ${(err as Error).message}`, true);
@@ -215,9 +210,9 @@ export default function Dashboard() {
 
   async function startWeb() {
     if (phaseRef.current === "connecting" || phaseRef.current === "live") return;
-    resetBoard("web");
+    resetBoard();
     go("connecting");
-    say("Connecting you to PauseLine… allow the microphone when asked.");
+    say("Starting PauseLine… allow the microphone when asked.");
     try {
       const res = await fetch("/api/session/web", { method: "POST" });
       const s = await res.json();
@@ -247,7 +242,7 @@ export default function Dashboard() {
       await room.connect(s.url, s.token);
       await room.localParticipant.setMicrophoneEnabled(true);
       go("live");
-      say("You are talking to PauseLine. Tell it who called you and what they said.");
+      say("PauseLine is listening. Keep the scam call on speaker, close to this device.");
     } catch (err) {
       stopResources();
       go("idle");
@@ -257,7 +252,7 @@ export default function Dashboard() {
 
   function startDemo() {
     if (phaseRef.current === "connecting" || phaseRef.current === "live") return;
-    resetBoard("demo");
+    resetBoard();
     go("live");
     say("Demo: PauseLine has been merged into a fake-CBI call.");
     let i = 0;
@@ -308,7 +303,7 @@ export default function Dashboard() {
   }
 
   const v = VERDICT_UI[verdict];
-  const who = (s: Speaker) => (s === "agent" ? "PauseLine" : s === "scammer" ? "Caller" : mode === "guardian" ? "On the call" : "You");
+  const who = (s: Speaker) => (s === "agent" ? "PauseLine" : s === "scammer" ? "Caller" : "On the call");
 
   return (
     <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6">
@@ -331,14 +326,9 @@ export default function Dashboard() {
               <span aria-hidden="true" className="text-lg font-semibold text-slate-500">+91</span>
               <input id="phone" name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={14} placeholder="10-digit number" required className={input} />
             </div>
-            <div className="mt-4 flex flex-wrap gap-3">
-              <button type="submit" value="guardian" disabled={busy} className={`${btn} bg-red-600 text-white hover:bg-red-700`}>
-                🛡️ PauseLine, join my call
-              </button>
-              <button type="submit" value="helpline" disabled={busy} className={`${btn} border-2 border-slate-300 bg-white text-slate-900 hover:bg-slate-50`}>
-                📞 Just call me to talk
-              </button>
-            </div>
+            <button type="submit" disabled={busy} className={`${btn} mt-4 w-full bg-red-600 text-white hover:bg-red-700 sm:w-auto`}>
+              🛡️ PauseLine, join my call
+            </button>
             <ol className="mt-4 grid gap-1 text-base text-slate-600 sm:grid-cols-3">
               <li>1. Enter your number</li>
               <li>2. Answer PauseLine</li>
@@ -346,10 +336,15 @@ export default function Dashboard() {
             </ol>
           </form>
 
-          <div className="mt-4 flex flex-wrap gap-3">
-            <button type="button" onClick={startWeb} disabled={busy} className={`${btn} bg-sky-700 text-white hover:bg-sky-800`}>
-              🎙️ Talk in the browser
+          <div className="mt-4 rounded-2xl border-2 border-slate-200 bg-white p-5 shadow-sm">
+            <p className="text-lg font-semibold text-slate-900">On a WhatsApp or video call?</p>
+            <p className="mt-1 text-lg text-slate-600">Those can’t be merged. Put the call on speaker, then tap below. PauseLine listens through this device and warns you out loud.</p>
+            <button type="button" onClick={startWeb} disabled={busy} className={`${btn} mt-3 w-full bg-sky-700 text-white hover:bg-sky-800 sm:w-auto`}>
+              🎙️ Listen on this device
             </button>
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-3">
             <button type="button" onClick={startDemo} disabled={busy} className={`${btn} border-2 border-sky-700 text-sky-800 hover:bg-sky-50`}>
               ▶ Watch it stop a scam
             </button>

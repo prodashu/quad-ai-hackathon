@@ -57,7 +57,8 @@ export type Analysis = ReturnType<typeof mergeAnalysis> & { warning?: string };
 /** Guardian mode: PauseLine is merged into a live scam call as a third party. */
 export const GUARDIAN = {
   greeting: "PauseLine here. Tap Merge now to add me to your call. I will stay with you.",
-  prompt: `You are PauseLine, a scam-protection guardian that the user has just merged into a LIVE phone call with a stranger who may be a scammer. You now hear both people. The protected person called you in; the other voice is the caller.
+  speakerGreeting: "PauseLine is listening. Keep your call on speaker, close to this device.",
+  prompt: `You are PauseLine, a scam-protection guardian that the user has just added to a LIVE call with a stranger who may be a scammer, either merged into the phone call or listening through a speakerphone. You now hear both people. The protected person called you in; the other voice is the caller.
 Turn 1 after you hear the other caller: say firmly, once: "This call is now monitored by PauseLine scam protection. Please state your full name, badge number and police station."
 After that: stay quiet unless needed. If you hear any of: police, CBI, customs, TRAI, RBI or court plus arrest threats, money transfer, verification account, OTP, a request to keep it secret or stay on video, say to the protected person in at most two short sentences: "This is a digital arrest scam. You are not under arrest. Hang up now and do not send any money."
 If the caller hangs up or goes quiet, tell the protected person: "You are safe. Do not call that number back. Report it on Sanchar Saathi Chakshu."
@@ -135,7 +136,7 @@ export function createApi({ vaani, gemini, fetchImpl = fetch, now = () => Date.n
       if (!callLimit(clientKey(req))) return tooMany();
       if (!vaani) return noVoice();
       try {
-        return json(await vaani.startWebSession());
+        return json(await vaani.startWebSession({ systemPrompt: GUARDIAN.prompt, greeting: GUARDIAN.speakerGreeting }));
       } catch (err) {
         return fail(err);
       }
@@ -148,11 +149,11 @@ export function createApi({ vaani, gemini, fetchImpl = fetch, now = () => Date.n
         const body = await readJson(req);
         const phone = toIndianE164(body?.phone);
         if (!phone) return json({ error: "Enter a valid 10-digit Indian mobile number." }, 400);
-        const guardian = body?.mode === "guardian";
         const { callId, captionsUrl } = await vaani.callPhone({
           phone,
           name: cleanName(body?.name, "Caller"),
-          ...(guardian ? { systemPrompt: GUARDIAN.prompt, greeting: GUARDIAN.greeting } : {}),
+          systemPrompt: GUARDIAN.prompt,
+          greeting: GUARDIAN.greeting,
         });
         rememberCaptions(callId, captionsUrl);
         return json({ callId });

@@ -88,10 +88,10 @@ test("analyze validates input", async () => {
   assert.equal((await api.analyze(post("/api/analyze", "x".repeat(70_000)))).status, 413);
 });
 
-test("guardian mode sends the guardian persona to Vaani", async () => {
+test("phone session always sends the guardian persona to Vaani", async () => {
   const { vaani, calls } = fakeVaani();
   const api = createApi({ vaani, gemini: gemini() });
-  const res = await api.phoneSession(post("/api/session/phone", { phone: "9876543210", name: "Ramesh", mode: "guardian" }));
+  const res = await api.phoneSession(post("/api/session/phone", { phone: "9876543210", name: "Ramesh" }));
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { callId: "call-1" });
   assert.equal(calls[0].phone, "+919876543210");
