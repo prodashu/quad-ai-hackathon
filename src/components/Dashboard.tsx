@@ -10,6 +10,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { analyzeText, scoredText, verdictFor, STAGES, type TacticHit, type Verdict } from "@/lib/rules";
 import type { Analysis } from "@/lib/api";
 import { DEMO, DEMO_ID, type Speaker } from "@/lib/demo";
+import { reportPdf } from "@/lib/report";
 import Asterisk from "./Asterisk";
 
 type Line = { id: number; speaker: Speaker; text: string };
@@ -34,6 +35,9 @@ const input =
 export default function Dashboard() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [alarmOff, setAlarmOff] = useState(false);
+  const [guard, setGuard] = useState(""); // owner's one-tap token, only during their own call
+  const [caller, setCaller] = useState(""); // number that rang the user, typed by them for the report
+  const [reportBusy, setReportBusy] = useState(false);
   const [lines, setLines] = useState<Line[]>([]);
   const [server, setServer] = useState<Analysis | null>(null);
   const [status, setStatus] = useState({ text: "Ready.", error: false });
@@ -47,6 +51,8 @@ export default function Dashboard() {
   const cleanupRef = useRef<(() => void)[]>([]);
   const an = useRef({ analyzing: false, dirty: false, lastAt: 0, timer: 0 as ReturnType<typeof setTimeout> | 0, seq: 0, sig: "", len: 0 });
   const transcriptRef = useRef<HTMLOListElement>(null);
+  const reportRef = useRef<{ key: string; file: File } | null>(null);
+  const familyToldRef = useRef(false);
 
   const go = (p: Phase) => {
     phaseRef.current = p;
@@ -177,6 +183,10 @@ export default function Dashboard() {
     an.current.sig = "";
     an.current.len = 0;
     setAlarmOff(false);
+    setGuard("");
+    setCaller("");
+    reportRef.current = null;
+    familyToldRef.current = false;
     linesRef.current = [];
     setLines([]);
     setServer(null);
@@ -225,6 +235,7 @@ export default function Dashboard() {
     const phone = raw.replace(/[\s()-]/g, "");
     if (!guard && !PHONE_RE.test(phone)) return say("Enter a valid 10-digit Indian mobile number.", true);
     resetBoard();
+    setGuard(guard ?? "");
     go("connecting");
     say("PauseLine is calling you. Answer, then tap Merge (or Add call) to join it to your call.");
     try {
@@ -328,6 +339,8 @@ export default function Dashboard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...who,
+          guard,
+          scammer: caller,
           summary: server?.summary || "A caller claiming to be police or CBI is pressuring them for money and secrecy.",
         }),
       });
@@ -352,6 +365,73 @@ export default function Dashboard() {
 
   const v = VERDICT_UI[verdict];
   const who = (s: Speaker) => (s === "agent" ? "PauseLine" : s === "scammer" ? "Caller" : "On the call");
+
+  // ---------- report + family ----------
+  async function makeReport() {
+    const key = `${lines.length}|${risk}|${caller.trim()}`;
+    if (reportRef.current?.key === key) return reportRef.current.file;
+    const at = new Date();
+    const blob = await reportPdf({
+      risk,
+      verdictText: VERDICT_UI[verdict].text,
+      caller: caller.trim(),
+      stages: local.stages,
+      tactics,
+      evidence,
+      lines: lines.map((l) => ({ who: who(l.speaker), speaker: l.speaker, text: l.text })),
+      at,
+    });
+    const file = new File([blob], `PauseLine-scam-report-${at.toISOString().slice(0, 16).replace(/[:T]/g, "-")}.pdf`, { type: "application/pdf" });
+    reportRef.current = { key, file };
+    return file;
+  }
+
+  /** Opens the phone's share sheet (WhatsApp, SMS…) with the PDF; desktop falls back to download + WhatsApp text. */
+  async function shareReport() {
+    if (reportBusy) return;
+    setReportBusy(true);
+    setFamilyStatus("Making the report…");
+    try {
+      const file = await makeReport();
+      const text = `PauseLine flagged a ${risk}% scam-risk call to me${caller.trim() ? ` from ${caller.trim()}` : ""}. Report attached. Call me on my usual number. Do not send anyone money.`;
+      if (navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: "PauseLine scam report", text });
+          return setFamilyStatus("Report sent.");
+        } catch (err) {
+          if ((err as Error).name === "AbortError") return setFamilyStatus("");
+        }
+      }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(file);
+      a.download = file.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+      open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+      setFamilyStatus("Report saved to your downloads. Attach it in WhatsApp for your family.");
+    } catch {
+      setFamilyStatus("Could not make the report. Call your family instead.");
+    } finally {
+      setReportBusy(false);
+    }
+  }
+
+  // Draw the PDF ahead of the tap: phone browsers only allow sharing right after a tap.
+  useEffect(() => {
+    if (verdict !== "SCAM") return;
+    const t = setTimeout(() => void makeReport().catch(() => {}), 1500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- makeReport reads this render's values
+  }, [verdict, lines, caller]);
+
+  // Owner's own call only (never the demo): the moment it is a scam, PauseLine phones the first family member once.
+  // shortcut: one family member to save Vaani credit; loop over members when credit allows.
+  useEffect(() => {
+    if (verdict !== "SCAM" || phase !== "live" || !guard || !members.length || familyToldRef.current) return;
+    familyToldRef.current = true;
+    void callFamily({ familyId: members[0].id }, members[0].name);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- callFamily reads this render's values
+  }, [verdict, phase, guard, members]);
 
   return (
     <main id="main" className="bg-beige text-ink">
@@ -386,6 +466,10 @@ export default function Dashboard() {
               >
                 I’ve hung up
               </button>
+              <button type="button" disabled={reportBusy} onClick={() => void shareReport()} className="sq min-h-14 border-2 border-cream px-8 text-xl text-cream">
+                📄 Send the call report to family
+              </button>
+              <p role="status" className="text-lg">{familyStatus}</p>
               <button type="button" onClick={() => setAlarmOff(true)} className="text-lg underline underline-offset-4">
                 Not a scam, keep listening
               </button>
@@ -552,8 +636,12 @@ export default function Dashboard() {
         </Panel>
 
         <Panel tag="/Family alert/" id="family">
-          <p className="text-xl font-medium">Don’t stay alone with this.</p>
-          <p className="mt-1 text-lg text-muted">Scammers win by keeping you isolated. PauseLine can phone a family member for you right now.</p>
+          <p className="text-xl font-medium">Your family hears it first.</p>
+          <p className="mt-1 text-lg text-muted">
+            {members.length > 0
+              ? `The moment PauseLine is sure it is a scam, it phones ${members[0].name} and explains what is happening. Scammers win by keeping you alone.`
+              : "Scammers win by keeping you isolated. PauseLine can phone a family member for you right now."}
+          </p>
           {members.length > 0 ? (
             <>
               <ul className="mt-4 border-t border-chip-line" aria-label="Your family">
@@ -563,9 +651,13 @@ export default function Dashboard() {
                       <span className="block text-xl font-medium">{m.name}</span>
                       <span className="font-mono text-sm text-muted">+91 ••••• •{m.last4}</span>
                     </span>
-                    <button type="button" disabled={familyBusy} onClick={() => void callFamily({ familyId: m.id }, m.name)} className="sq sq-maroon min-h-11 gap-2 px-5 text-base">
-                      📞 Call
-                    </button>
+                    {guard ? (
+                      <button type="button" disabled={familyBusy} onClick={() => void callFamily({ familyId: m.id }, m.name)} className="sq sq-maroon min-h-11 gap-2 px-5 text-base">
+                        📞 Alert now
+                      </button>
+                    ) : (
+                      <span className="font-mono text-sm text-muted">{m.id === members[0].id ? "Phoned first" : "On the list"}</span>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -585,6 +677,25 @@ export default function Dashboard() {
               </button>
             </form>
           )}
+          <div className="mt-5 border-t border-chip-line pt-4">
+            <label htmlFor="caller-number" className="block text-lg font-medium">
+              Number that called you <span className="text-muted">(optional, goes in the report)</span>
+            </label>
+            <input
+              id="caller-number"
+              type="tel"
+              inputMode="tel"
+              autoComplete="off"
+              maxLength={20}
+              value={caller}
+              onChange={(e) => setCaller(e.target.value)}
+              placeholder="+91 98765 43210"
+              className={`${input} mt-2`}
+            />
+            <button type="button" disabled={reportBusy || lines.length === 0} onClick={() => void shareReport()} className={`${btn} sq-maroon mt-3 w-full`}>
+              📄 Send the call report to family (PDF)
+            </button>
+          </div>
           <p role="status" aria-live="polite" className="mt-2 text-lg">{familyStatus}</p>
           <div className="mt-3 flex flex-wrap gap-3">
             <a href="tel:1930" className={`${btn} sq-white border border-ink`}>Call 1930 (money lost)</a>

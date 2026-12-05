@@ -192,13 +192,19 @@ test("family list: parsed from env, browser sees names and last 4 digits only", 
   assert.ok(!JSON.stringify(body).includes("98765"));
 });
 
-test("alert family by id calls the stored number; unknown id is rejected", async () => {
+test("alert family by id needs the owner's guard token, then calls the stored number; unknown id is rejected", async () => {
   const { vaani, calls } = fakeVaani();
-  const api = createApi({ vaani, gemini: gemini(), family: parseFamily("Aman=9876543210,Priya=9123456789") });
-  const ok = await api.alertFamily(post("/api/alert-family", { familyId: 1, callerName: "Ramesh" }));
+  const guard = "b".repeat(32);
+  const api = createApi({ vaani, gemini: gemini(), family: parseFamily("Aman=9876543210,Priya=9123456789"), owner: { phone: "+919352478931", token: guard } });
+  for (const bad of [{}, { guard: "x".repeat(32) }, { guard: 1 }]) {
+    assert.equal((await api.alertFamily(post("/api/alert-family", { familyId: 1, ...bad }, "3.3.3.3"))).status, 403);
+  }
+  assert.equal(calls.length, 0);
+  const ok = await api.alertFamily(post("/api/alert-family", { familyId: 1, guard, scammer: "+91 98765 43210<script>" }));
   assert.equal(ok.status, 200);
   assert.equal(calls[0].phone, "+919123456789");
   assert.equal(calls[0].name, "Priya");
+  assert.match(calls[0].greeting ?? "", /The call came from \+91 98765 43210\./);
   for (const familyId of [2, -1, 0.5, "1"]) {
     assert.equal((await api.alertFamily(post("/api/alert-family", { familyId }, "2.2.2.2"))).status, 400);
   }

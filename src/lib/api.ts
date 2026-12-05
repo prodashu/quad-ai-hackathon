@@ -254,6 +254,10 @@ export function createApi({ vaani, gemini, family: members = [], owner, fetchImp
         const body = await readJson(req);
         const saved = body && "familyId" in body ? members[Number.isInteger(body.familyId) ? (body.familyId as number) : -1] : undefined;
         if (body && "familyId" in body && !saved) return json({ error: "Pick a family member from the list." }, 400);
+        // Saved family can only be phoned from the owner's own one-tap link, so site visitors cannot spend credit or ring them.
+        if (saved && !(owner && typeof body?.guard === "string" && sameSecret(body.guard, owner.token))) {
+          return json({ error: "Open PauseLine from your own one-tap link to alert your saved family." }, 403);
+        }
         const phone = saved?.phone ?? toIndianE164(body?.phone);
         if (!phone) return json({ error: "Enter a valid 10-digit Indian mobile number for your family member." }, 400);
         const family = saved?.name ?? cleanName(body?.familyName, "there");
@@ -261,7 +265,8 @@ export function createApi({ vaani, gemini, family: members = [], owner, fetchImp
         const caller = named || "Your family member";
         const them = named || "them";
         const summary = typeof body?.summary === "string" ? body.summary.replace(/[{}<>]/g, "").slice(0, 300) : "";
-        const message = `${caller} is on a call with a suspected scammer and PauseLine flagged it.${summary ? " " + summary : ""}`;
+        const from = typeof body?.scammer === "string" ? body.scammer.replace(/[^\d+ ]/g, "").slice(0, 20).trim() : "";
+        const message = `${caller} is on a call with a suspected scammer and PauseLine flagged it.${from ? ` The call came from ${from}.` : ""}${summary ? " " + summary : ""}`;
         const { callId } = await vaani.callPhone({
           phone,
           name: family,
