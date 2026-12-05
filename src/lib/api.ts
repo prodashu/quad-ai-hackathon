@@ -70,8 +70,27 @@ export function mergeAnalysis(rules: RuleResult, ai: AiAnalysis | null) {
     },
     summary: ai?.summary ?? "",
     nextSteps: ai?.next_steps ?? [],
-    complaintDraft: ai?.complaint_draft ?? "",
+    complaintDraft: ai?.complaint_draft || (risk >= 40 ? ruleComplaint([...byId.values()], rules.indicators) : ""),
   };
+}
+
+/** Complaint draft from the rule engine alone, so the panel is never empty when Gemini is down or rate-limited. */
+function ruleComplaint(tactics: TacticHit[], ind: RuleResult["indicators"]): string {
+  const facts = [
+    ind.phones.length && `Phone numbers mentioned: ${ind.phones.join(", ")}.`,
+    ind.upiIds.length && `UPI IDs mentioned: ${ind.upiIds.join(", ")}.`,
+    ind.accounts.length && `Bank accounts mentioned: ${ind.accounts.join(", ")}.`,
+  ].filter(Boolean);
+  return [
+    "To the Cyber Crime Cell,",
+    "",
+    "I received a suspected fraud call. The caller used these tactics:",
+    ...tactics.map((t) => `- ${t.label}${t.evidence ? `: "${t.evidence}"` : ""}`),
+    ...(facts.length ? ["", ...facts] : []),
+    "",
+    "Caller's number: [add the number that called you]. Date and time: [add]. Money lost, if any: [add amount and transaction ID].",
+    "I request you to block these numbers and accounts and take action.",
+  ].join("\n");
 }
 export type Analysis = ReturnType<typeof mergeAnalysis> & { warning?: string };
 

@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createApi, toIndianE164, cleanName, GUARDIAN, createRateLimiter, clientKey, parseFamily } from "../src/lib/api.ts";
+import { createApi, toIndianE164, cleanName, GUARDIAN, createRateLimiter, clientKey, parseFamily, mergeAnalysis } from "../src/lib/api.ts";
 import type { VaaniClient, PhoneCall } from "../src/lib/vaani.ts";
 import type { AiAnalysis, GeminiAnalyst } from "../src/lib/gemini.ts";
+import { analyzeText } from "../src/lib/rules.ts";
 
 const post = (path: string, body: unknown, ip = "1.1.1.1") =>
   new Request(`http://x${path}`, {
@@ -233,4 +234,10 @@ test("call limit counts only real calls; the owner's link is never limited", asy
   assert.equal((await api.phoneSession(post("/api/session/phone", { phone: "9876543210" }, "4.4.4.4"))).status, 429);
   assert.equal((await api.phoneSession(post("/api/session/phone", { guard: owner.token }, "4.4.4.4"))).status, 200);
   assert.equal(calls.length, 7);
+});
+
+test("complaint draft falls back to the rule engine when Gemini gives none", () => {
+  const scam = mergeAnalysis(analyzeText("I am CBI officer. Transfer money to this account now. Do not tell your family."), null);
+  assert.match(scam.complaintDraft, /Cyber Crime Cell[\s\S]*- Fake authority/);
+  assert.equal(mergeAnalysis(analyzeText("Hi beta, dinner at 8?"), null).complaintDraft, "");
 });
