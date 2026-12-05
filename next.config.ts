@@ -7,7 +7,7 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://images.higgs.ai",
+  "img-src 'self' data: blob: https://images.higgs.ai https://www.quadcse.com",
   "font-src 'self'",
   "media-src 'self' blob: mediastream: https://d8j0ntlcm91z4.cloudfront.net",
   "connect-src 'self' https://*.vaanivoice.ai wss://*.vaanivoice.ai",

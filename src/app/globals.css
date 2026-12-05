@@ -297,14 +297,11 @@ body {
   font-size: calc(1.65 * var(--u));
   font-weight: 500;
 }
-.backed b {
-  width: calc(1.6 * var(--u));
-  height: calc(1.6 * var(--u));
-  display: inline-grid;
-  place-items: center;
-  background: var(--color-orange);
-  color: #fff;
-  font-size: calc(1 * var(--u));
+/* Quad AI ships only a white logo; brightness(0) turns it ink on the beige hero. */
+.quadlogo {
+  height: calc(2 * var(--u));
+  width: auto;
+  filter: brightness(0);
 }
 .h1 {
   margin-top: calc(1.6 * var(--u));
@@ -585,6 +582,54 @@ body {
 .trio:hover span:last-child {
   transform: translateX(0.2em) rotate(12deg);
 }
+/* About flow sketch: cards joined by moving dashed wires (down on mobile, across on desktop). */
+.flow {
+  display: grid;
+  gap: 2.5rem;
+}
+.flow > li {
+  position: relative;
+}
+.flow > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 2px;
+  height: 2.5rem;
+  background: repeating-linear-gradient(180deg, var(--color-pulse) 0 6px, transparent 6px 12px);
+  animation: flow-y 0.8s linear infinite;
+}
+@keyframes flow-y {
+  to {
+    background-position: 0 12px;
+  }
+}
+@media (min-width: 1024px) {
+  .flow {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 3rem;
+  }
+  .flow > li:not(:last-child)::after {
+    left: 100%;
+    top: 50%;
+    width: 3rem;
+    height: 2px;
+    background: repeating-linear-gradient(90deg, var(--color-pulse) 0 6px, transparent 6px 12px);
+    animation-name: flow-x;
+  }
+}
+@keyframes flow-x {
+  to {
+    background-position: 12px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow > li::after {
+    animation: none !important;
+  }
+}
+
 /* Oxblood side strips fade to beige behind the 16rem bronze panel: no hard seam. */
 #about {
   background: linear-gradient(180deg, var(--color-oxblood) calc(100% - 16rem), var(--color-beige));

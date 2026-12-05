@@ -198,7 +198,9 @@ export default function Hero() {
 
       <div className="headline layer" style={{ "--d": 0.25 } as React.CSSProperties}>
         <p className="backed">
-          Built for <b>✻</b> PromptWars × Quad AI
+          Built for PromptWars ×{" "}
+          {/* eslint-disable-next-line @next/next/no-img-element -- remote logo, no next/image loader config */}
+          <img src="https://www.quadcse.com/logos/quad-ai-logo-white.webp" alt="Quad AI" className="quadlogo" />
         </p>
         <h1 id="hero-title" className="h1">
           <span className="ln">
