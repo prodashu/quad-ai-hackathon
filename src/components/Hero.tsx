@@ -142,6 +142,7 @@ export default function Hero() {
       localStorage.removeItem(ME_KEY);
     } catch {}
     setSaved(false);
+    setTimeout(() => document.getElementById("hero-phone")?.focus(), 0); // straight to typing the new number
   };
 
   const demo = () => {
@@ -243,12 +244,9 @@ export default function Hero() {
             <button type="button" onClick={demo} className="sq sq-white sq-cta">
               Watch it stop a scam
             </button>
-            <p className="basis-full text-center font-mono text-sm text-muted">
-              On a call you don’t trust? Tap Panic, answer PauseLine, tap Merge.{" "}
-              <button type="button" onClick={forget} className="underline underline-offset-4">
-                Use a different number
-              </button>
-            </p>
+            <button type="button" onClick={forget} className="sq sq-white sq-cta">
+              ✎ Change number
+            </button>
           </div>
         ) : (
         <form onSubmit={join} noValidate className="joinform">
@@ -257,13 +255,12 @@ export default function Hero() {
             <span aria-hidden="true" className="font-mono text-muted">+91</span>
             <input id="hero-phone" name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={14} placeholder="Your 10-digit mobile" required />
           </label>
-          <button type="submit" className="sq sq-maroon sq-cta">
+          <button type="submit" className="sq sq-maroon sq-cta" title="Remembered on this phone: next time it is one tap">
             🚨 Panic: join my call
           </button>
           <button type="button" onClick={demo} className="sq sq-white sq-cta">
             Watch it stop a scam
           </button>
-          <p className="basis-full text-center font-mono text-sm text-muted">Remembered on this phone: next time it is one tap.</p>
         </form>
         )}
       </div>
