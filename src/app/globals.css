@@ -369,6 +369,15 @@ body {
     0.8em 0 2.6em rgba(242, 106, 44, 0.45);
   transform: translateX(-50%) rotateY(calc(var(--px) * 16deg)) rotateZ(-3deg);
 }
+.hand-notes {
+  position: absolute;
+  left: calc(-22 * var(--u));
+  top: 0;
+  width: calc(86 * var(--u));
+  height: calc(56 * var(--u));
+  overflow: visible;
+  pointer-events: none;
+}
 .phone-screen {
   display: flex;
   flex-direction: column;
@@ -638,6 +647,9 @@ body {
   .phone {
     top: 0;
     height: 44em;
+  }
+  .hand-notes {
+    display: none;
   }
   .info {
     width: auto;

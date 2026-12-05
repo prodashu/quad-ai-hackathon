@@ -225,6 +225,24 @@ export default function Hero() {
 
       <div className="hand">
         <PhoneMock risk={sample.risk} />
+        {/* Hand-written notes around the phone, in --u units relative to .hand (desktop only). */}
+        <svg className="hand-notes" viewBox="-220 0 860 560" aria-hidden="true">
+          <g className="font-hand" fill="#7b3237" fontSize="23">
+            <text x="360" y="196">joins as a 3rd voice</text>
+            <text x="70" y="256" textAnchor="end">
+              spots it live
+            </text>
+            <text x="360" y="260">says it out loud</text>
+          </g>
+          <path
+            d="M360 208C345 215 335 225 322 236m0 0l13 -3m-13 3l4 -13M73 263C85 270 95 278 106 286m0 0l-14 -2m14 2l-3 -13M352 269C334 290 336 350 324 404m0 0l11 -6m-11 6l-1 -13"
+            fill="none"
+            stroke="#f26a2c"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
       </div>
 
       <div className="info layer" style={{ "--d": 0.45 } as React.CSSProperties}>
