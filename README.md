@@ -25,7 +25,7 @@ Stage chosen: **the hook**, the live "digital arrest" call, where a fake CBI or 
 
 8. **Already lost something? Recovery checklist.** Tap what was lost (money, an OTP or password, Aadhaar/PAN/bank details, a remote-access app, photos or video, WhatsApp or SIM). PauseLine merges the right steps into one ordered plan (do this now, today, this week) with tap-to-call 1930 and official links. The steps are fixed, checked text in [src/lib/recovery.ts](src/lib/recovery.ts), never AI-written, so no number or link can be invented. Progress is saved on the phone.
 9. **A refresh never loses the call.** The board (captions, analysis, caller number) is saved on the device. Reloading during a phone call reconnects to the same caption stream within 30 minutes and skips lines already shown; the family is never phoned twice.
-10. **Call history.** Every protected call (the last 20) is listed with its verdict, risk, caller and tactics. Tap Open to put any past call back on the board.
+10. **Call history.** Every protected call (the last 20) is listed with its verdict, risk, caller and tactics. "Open report" shows that call as a visual report page (/call/<id>): a hand-drawn risk gauge, how many scam-script steps they reached, each trick with the truth, the transcript with the tricks marked, the evidence and a PDF download.
 
 ## Detector accuracy
 

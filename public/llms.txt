@@ -16,7 +16,8 @@
 5. Evidence and report: phone numbers, UPI IDs, bank accounts and the caller's claimed identity are extracted. A complaint draft is written for cybercrime.gov.in or Chakshu, and a PDF call report (risk, caller number, tactics, transcript) can be sent to family on WhatsApp ("Send the call report to family").
 6. WhatsApp and video calls cannot be merged, so the person puts the call on speaker and taps "Listen on this device" (browser microphone).
 7. Already lost something? A recovery checklist: the person taps what they lost (money, an OTP or password, Aadhaar/PAN/bank details, a remote-access app, photos or video, WhatsApp or SIM) and gets one ordered plan (do this now, today, this week) with tap-to-call 1930 and official links (cybercrime.gov.in, Chakshu, myAadhaar, StopNCII.org, RBI complaints). Progress is saved on the phone.
-8. Demo: "Watch it stop a scam" replays a real PauseLine call from 5 December 2026 (1 min 41 s, median reply latency 732 ms).
+8. Call history and reports: every protected call (last 20) is listed on the phone. Each opens as a visual report: risk gauge, scam-script steps reached, each trick with the truth, the transcript with tricks marked, evidence and a PDF.
+9. Demo: "Watch it stop a scam" replays a real PauseLine call from 5 December 2026 (1 min 41 s, median reply latency 732 ms).
 
 ## Detection
 

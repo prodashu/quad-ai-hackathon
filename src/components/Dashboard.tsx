@@ -12,6 +12,7 @@ import type { Analysis } from "@/lib/api";
 import { DEMO, DEMO_ID, type Speaker } from "@/lib/demo";
 import { reportPdf } from "@/lib/report";
 import Asterisk from "./Asterisk";
+import { CALLS_KEY, MAX_CALLS, readCalls, when, who, type SavedCall } from "@/lib/calls";
 
 type Line = { id: number; speaker: Speaker; text: string };
 type Phase = "idle" | "connecting" | "live" | "ended";
@@ -45,19 +46,7 @@ const BOARD_KEY = "pauseline-board";
 const RESUME_MS = 30 * 60_000; // the server keeps a call's caption URL for 30 min
 type Board = { at: number; id?: number; phase: "live" | "ended"; callId?: string; guard?: string; told: boolean; caller: string; lines: { speaker: Speaker; text: string }[]; server: Analysis | null };
 
-// Every protected call, kept on this device only (id = start time).
-const CALLS_KEY = "pauseline-calls";
-const MAX_CALLS = 20; // shortcut: oldest call dropped after 20, move to a server store if the owner needs more
-type Past = Board & { id: number; risk: number; tactics: string[] };
-const readCalls = (): Past[] => {
-  try {
-    const c = JSON.parse(localStorage.getItem(CALLS_KEY) ?? "[]");
-    return Array.isArray(c) ? c.filter((x) => x && typeof x.id === "number" && Array.isArray(x.lines)) : [];
-  } catch {
-    return [];
-  }
-};
-const when = (t: number) => new Date(t).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+type Past = Board & SavedCall;
 
 export default function Dashboard() {
   const [phase, setPhase] = useState<Phase>("idle");
@@ -71,9 +60,8 @@ export default function Dashboard() {
   const [familyStatus, setFamilyStatus] = useState("");
   const [familyBusy, setFamilyBusy] = useState(false);
   const [members, setMembers] = useState<{ id: number; name: string; last4: string }[]>([]);
-  const [saved, setSaved] = useState<Past[]>([]); // call history on this phone
+  const [saved, setSaved] = useState<SavedCall[]>([]); // call history on this phone
   const [callKey, setCallKey] = useState(0); // start time of the call on the board; 0 = demo, not kept
-  const [pastView, setPastView] = useState(false); // board shows a call opened from the history
 
   // Mutable call resources live in refs so event callbacks never read stale state.
   const phaseRef = useRef<Phase>("idle");
@@ -226,7 +214,6 @@ export default function Dashboard() {
     setLines([]);
     setServer(null);
     setCallKey(Date.now());
-    setPastView(false);
     setSaved(readCalls()); // now includes the call that just ended
   }
 
@@ -250,17 +237,6 @@ export default function Dashboard() {
     return restored;
   }
 
-  function openCall(c: Past) {
-    const running = phaseRef.current === "connecting" || phaseRef.current === "live";
-    // A phone call may never send "ended", so Open must work during a call too; ask first.
-    if (running && !window.confirm("A call is still running on the board. Stop following it and open this past call?")) return;
-    resetBoard();
-    showBoard(c);
-    setPastView(true);
-    go("ended");
-    say(`Showing a past call from ${when(c.id)}, saved on this phone.`);
-    document.getElementById("board")?.scrollIntoView({ behavior: "smooth" });
-  }
 
   useEffect(() => stopResources, []);
 
@@ -500,11 +476,10 @@ export default function Dashboard() {
   }
 
   const v = VERDICT_UI[verdict];
-  const history: Past[] = [
-    ...(callKey && lines.length ? [{ id: callKey, at: callKey, phase: "ended" as const, told: false, caller, lines, server, risk, tactics: tactics.map((t) => t.label) }] : []),
+  const history: SavedCall[] = [
+    ...(callKey && lines.length ? [{ id: callKey, told: false, caller, lines, server, risk, tactics: tactics.map((t) => t.label) }] : []),
     ...saved.filter((c) => c.id !== callKey),
   ];
-  const who = (s: Speaker) => (s === "agent" ? "PauseLine" : s === "scammer" ? "Caller" : "On the call");
 
   // ---------- report + family ----------
   async function makeReport() {
@@ -696,14 +671,6 @@ export default function Dashboard() {
 
       {/* ---------- live board ---------- */}
       <section id="board" aria-label="Live call analysis" className="mx-auto grid w-full max-w-7xl scroll-mt-4 gap-6 px-4 pb-24 sm:px-8 lg:grid-cols-2">
-        {pastView && (
-          <div role="status" className="flex flex-wrap items-center justify-between gap-3 bg-maroon px-6 py-4 text-cream lg:col-span-2">
-            <p className="text-lg font-medium">Past call · {when(callKey)} · saved on this phone</p>
-            <a href="#history" className="font-mono text-sm underline">
-              Back to call history
-            </a>
-          </div>
-        )}
         <Panel tag="/Live conversation/" className="lg:row-span-2">
           {lines.length === 0 ? (
             <p className="text-lg text-muted">The call appears here word by word.</p>
@@ -900,13 +867,10 @@ export default function Dashboard() {
                       </p>
                       <p className="text-muted">{c.tactics.slice(0, 3).join(", ") || "No scam signs"}</p>
                     </div>
-                    {c.id === callKey ? (
-                      <span className="font-mono text-sm text-muted">{phase === "live" ? "Live now" : "On the board"}</span>
-                    ) : (
-                      <button type="button" onClick={() => openCall(c)} className="sq sq-white min-h-11 border border-ink px-4 py-2">
-                        Open
-                      </button>
-                    )}
+                    {c.id === callKey && phase === "live" && <span className="font-mono text-sm text-maroon">Live now</span>}
+                    <a href={`/call/${c.id}`} target="_blank" rel="noopener noreferrer" className="sq sq-white min-h-11 border border-ink px-4 py-2">
+                      Open report ↗
+                    </a>
                   </li>
                 );
               })}
