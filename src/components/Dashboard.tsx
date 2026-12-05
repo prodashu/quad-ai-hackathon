@@ -251,7 +251,9 @@ export default function Dashboard() {
   }
 
   function openCall(c: Past) {
-    if (phaseRef.current === "connecting" || phaseRef.current === "live") return;
+    const running = phaseRef.current === "connecting" || phaseRef.current === "live";
+    // A phone call may never send "ended", so Open must work during a call too; ask first.
+    if (running && !window.confirm("A call is still running on the board. Stop following it and open this past call?")) return;
     resetBoard();
     showBoard(c);
     setPastView(true);
@@ -901,7 +903,7 @@ export default function Dashboard() {
                     {c.id === callKey ? (
                       <span className="font-mono text-sm text-muted">{phase === "live" ? "Live now" : "On the board"}</span>
                     ) : (
-                      <button type="button" disabled={busy} onClick={() => openCall(c)} className="sq sq-white min-h-11 border border-ink px-4 py-2">
+                      <button type="button" onClick={() => openCall(c)} className="sq sq-white min-h-11 border border-ink px-4 py-2">
                         Open
                       </button>
                     )}
