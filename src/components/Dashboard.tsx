@@ -9,37 +9,27 @@ import { useEffect, useMemo, useRef, useState, type SubmitEvent } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { analyzeText, verdictFor, type TacticHit, type Verdict } from "@/lib/rules";
 import type { Analysis } from "@/lib/api";
+import { DEMO, type Speaker } from "@/lib/demo";
+import Asterisk from "./Asterisk";
 
-type Speaker = "agent" | "user" | "scammer";
 type Line = { id: number; speaker: Speaker; text: string };
 type Phase = "idle" | "connecting" | "live" | "ended";
 
-const ANALYZE_EVERY_MS = 8000;
+const ANALYZE_EVERY_MS = 15_000; // Gemini free tier: few calls per call
 const PHONE_RE = /^(\+?91)?0?[6-9]\d{9}$/;
 const EXIT_LINE = "Say: “I will visit my nearest police station in person. Goodbye.” Then hang up. You are not under arrest.";
 
-/** A guardian-mode digital-arrest call, scripted for demos (same flow as a real merged call). */
-const DEMO: [Speaker, string][] = [
-  ["scammer", "This is Inspector Vikram Singh from CBI Mumbai crime branch. A FedEx parcel in your name was seized with drugs."],
-  ["user", "Oh god. What should I do, sir?"],
-  ["agent", "This call is now monitored by PauseLine scam protection. Please state your full name, badge number and police station."],
-  ["scammer", "Your Aadhaar is linked to money laundering. There is an arrest warrant. Do not tell anyone, not even your son, and do not disconnect the video call."],
-  ["scammer", "Transfer your savings to the RBI verification account within two hours. UPI ID cbi.verify@okaxis. My number is 98765 43210."],
-  ["agent", "This is a digital arrest scam. You are not under arrest. Hang up now and do not send any money."],
-  ["user", "Okay. I am hanging up."],
-  ["agent", "You are safe. Do not call that number back. Report it on Sanchar Saathi Chakshu."],
-];
 
 const VERDICT_UI: Record<Verdict, { text: string; tone: string; bar: string }> = {
-  SCAM: { text: "SCAM. Hang up now.", tone: "bg-red-600 text-white", bar: "bg-red-600" },
-  SUSPICIOUS: { text: "Suspicious. Do not pay or share anything.", tone: "bg-amber-400 text-amber-950", bar: "bg-amber-500" },
-  LOW: { text: "Listening for scam signs", tone: "bg-emerald-100 text-emerald-900", bar: "bg-emerald-500" },
+  SCAM: { text: "SCAM. Hang up now.", tone: "bg-maroon text-cream", bar: "bg-orange" },
+  SUSPICIOUS: { text: "Suspicious. Do not pay or share anything.", tone: "bg-pulse text-ink", bar: "bg-pulse" },
+  LOW: { text: "Listening for scam signs", tone: "bg-cream text-ink", bar: "bg-cream" },
 };
 
-const btn =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 py-3 text-lg font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-400 disabled:cursor-not-allowed disabled:opacity-50";
+// Square editorial controls, same rules as the hero (.sq classes live in globals.css).
+const btn = "sq min-h-13 gap-2 px-6 py-3 text-lg";
 const input =
-  "min-h-12 w-full rounded-xl border-2 border-slate-300 bg-white px-4 text-lg text-slate-900 placeholder:text-slate-400 focus:border-sky-600 focus:outline-none focus:ring-4 focus:ring-sky-200";
+  "min-h-13 w-full border border-chip-line bg-white px-4 text-lg text-ink placeholder:text-dim focus:border-ink focus:outline-none focus:ring-2 focus:ring-orange";
 
 export default function Dashboard() {
   const [phase, setPhase] = useState<Phase>("idle");
@@ -169,14 +159,24 @@ export default function Dashboard() {
   }
 
   useEffect(() => stopResources, []);
+  // The hero's "Watch demo" buttons and number form start calls here.
+  useEffect(() => {
+    const onDemo = () => startDemo();
+    const onJoin = (e: Event) => startPhone(String((e as CustomEvent).detail ?? ""));
+    addEventListener("pauseline:demo", onDemo);
+    addEventListener("pauseline:join", onJoin);
+    return () => {
+      removeEventListener("pauseline:demo", onDemo);
+      removeEventListener("pauseline:join", onJoin);
+    };
+  });
   useEffect(() => {
     transcriptRef.current?.lastElementChild?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [lines]);
 
-  async function startPhone(e: SubmitEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function startPhone(raw: string) {
     if (phaseRef.current === "connecting" || phaseRef.current === "live") return;
-    const phone = String(new FormData(e.currentTarget).get("phone") ?? "").replace(/[\s()-]/g, "");
+    const phone = raw.replace(/[\s()-]/g, "");
     if (!PHONE_RE.test(phone)) return say("Enter a valid 10-digit Indian mobile number.", true);
     resetBoard();
     go("connecting");
@@ -306,111 +306,102 @@ export default function Dashboard() {
   const who = (s: Speaker) => (s === "agent" ? "PauseLine" : s === "scammer" ? "Caller" : "On the call");
 
   return (
-    <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6">
-      {/* ---------- hero + actions ---------- */}
-      <section aria-labelledby="hero-title" className="grid gap-8 py-8 lg:grid-cols-[1.15fr_1fr] lg:py-12">
-        <div className="min-w-0">
-          <p className="mb-3 inline-block rounded-full bg-red-100 px-3 py-1 text-base font-semibold text-red-800">Fake police, CBI or customs call?</p>
-          <h1 id="hero-title" className="text-4xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-5xl">
-            Add PauseLine to the call. <span className="text-sky-700">It stops the scam live.</span>
-          </h1>
-          <p className="mt-4 max-w-xl text-xl leading-relaxed text-slate-700">
-            PauseLine phones you. You tap <strong>Merge</strong>. Our AI listens to the caller, tells you the truth out loud and calls your family, before any money moves.
-          </p>
+    <main id="main" className="bg-beige text-ink">
+      {/* ---------- guardian: start + verdict ---------- */}
+      <section id="guardian" aria-labelledby="guardian-title" className="mx-auto w-full max-w-7xl px-4 pt-20 pb-10 sm:px-8">
+        <Tag>/Guardian/</Tag>
+        <h2 id="guardian-title" className="mt-4 max-w-3xl text-4xl leading-[1] tracking-[-0.05em] sm:text-6xl">
+          Add PauseLine to the call. <span className="text-taupe">It stops the scam live.</span>
+        </h2>
 
-          <form onSubmit={startPhone} noValidate className="mt-6 rounded-2xl border-2 border-slate-200 bg-white p-5 shadow-sm">
-            <label htmlFor="phone" className="block text-lg font-semibold text-slate-900">
-              Your mobile number
-            </label>
-            <div className="mt-2 flex items-center gap-2">
-              <span aria-hidden="true" className="text-lg font-semibold text-slate-500">+91</span>
-              <input id="phone" name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={14} placeholder="10-digit number" required className={input} />
+        <div className="mt-10 grid gap-6 lg:grid-cols-[1.1fr_1fr]">
+          <div className="flex min-w-0 flex-col gap-6">
+            <div className="border border-chip-line bg-paper p-6">
+              <p className="font-mono text-sm text-muted">01 · Normal phone call</p>
+              <p className="mt-3 text-xl font-medium">Type your number in the box at the top. PauseLine calls you.</p>
+              <a href="#hero-phone" className={`${btn} sq-maroon mt-4 w-full sm:w-auto`}>
+                <Asterisk size="1em" /> Enter my number
+              </a>
+              <ol className="mt-5 grid gap-2 font-mono text-sm text-muted sm:grid-cols-3">
+                <li>01 Enter your number</li>
+                <li>02 Answer PauseLine</li>
+                <li>03 Tap Merge / Add call</li>
+              </ol>
             </div>
-            <button type="submit" disabled={busy} className={`${btn} mt-4 w-full bg-red-600 text-white hover:bg-red-700 sm:w-auto`}>
-              🛡️ PauseLine, join my call
-            </button>
-            <ol className="mt-4 grid gap-1 text-base text-slate-600 sm:grid-cols-3">
-              <li>1. Enter your number</li>
-              <li>2. Answer PauseLine</li>
-              <li>3. Tap Merge / Add call</li>
-            </ol>
-          </form>
 
-          <div className="mt-4 rounded-2xl border-2 border-slate-200 bg-white p-5 shadow-sm">
-            <p className="text-lg font-semibold text-slate-900">On a WhatsApp or video call?</p>
-            <p className="mt-1 text-lg text-slate-600">Those can’t be merged. Put the call on speaker, then tap below. PauseLine listens through this device and warns you out loud.</p>
-            <button type="button" onClick={startWeb} disabled={busy} className={`${btn} mt-3 w-full bg-sky-700 text-white hover:bg-sky-800 sm:w-auto`}>
-              🎙️ Listen on this device
-            </button>
-          </div>
-
-          <div className="mt-4 flex flex-wrap gap-3">
-            <button type="button" onClick={startDemo} disabled={busy} className={`${btn} border-2 border-sky-700 text-sky-800 hover:bg-sky-50`}>
-              ▶ Watch it stop a scam
-            </button>
-            {busy && (
-              <button type="button" onClick={() => endCall("You ended the call.")} className={`${btn} bg-slate-900 text-white`}>
-                End
+            <div className="border border-chip-line bg-paper p-6">
+              <p className="font-mono text-sm text-muted">02 · WhatsApp or video call</p>
+              <p className="mt-3 text-xl font-medium">Those can’t be merged.</p>
+              <p className="mt-1 text-lg text-muted">Put the call on speaker, then tap below. PauseLine listens through this device and warns you out loud.</p>
+              <button type="button" onClick={startWeb} disabled={busy} className={`${btn} sq-white mt-4 w-full border border-ink sm:w-auto`}>
+                🎙️ Listen on this device
               </button>
-            )}
-          </div>
-          <p role="status" aria-live="polite" className={`mt-3 text-lg ${status.error ? "font-semibold text-red-700" : "text-slate-600"}`}>
-            {status.text}
-          </p>
-        </div>
+            </div>
 
-        {/* ---------- verdict ---------- */}
-        <div className="min-w-0 rounded-3xl border-2 border-slate-200 bg-white p-6 shadow-sm" aria-labelledby="risk-title">
-          <div className="flex items-baseline justify-between">
-            <h2 id="risk-title" className="text-xl font-bold text-slate-900">Scam risk</h2>
-            {phase === "live" && (
-              <span className="flex items-center gap-2 text-base font-semibold text-red-700">
-                <span className="h-3 w-3 animate-pulse rounded-full bg-red-600" aria-hidden="true" /> Live
-              </span>
-            )}
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="button" onClick={startDemo} disabled={busy} className={`${btn} sq-white border border-ink`}>
+                ▶ Watch it stop a scam
+              </button>
+              {busy && (
+                <button type="button" onClick={() => endCall("You ended the call.")} className={`${btn} bg-ink text-cream`}>
+                  End
+                </button>
+              )}
+            </div>
+            <p role="status" aria-live="polite" className={`text-lg ${status.error ? "font-medium text-maroon" : "text-muted"}`}>
+              {status.text}
+            </p>
           </div>
-          <p className="mt-2 text-7xl font-black tabular-nums text-slate-900">
-            {risk}
-            <span className="text-4xl text-slate-400">%</span>
-          </p>
-          <div role="meter" aria-label="Scam risk" aria-valuemin={0} aria-valuemax={100} aria-valuenow={risk} className="mt-3 h-4 overflow-hidden rounded-full bg-slate-100">
-            <motion.div className={`h-full ${v.bar}`} initial={false} animate={{ width: `${risk}%` }} transition={{ type: "spring", stiffness: 120, damping: 20 }} />
+
+          {/* ---------- verdict card ---------- */}
+          <div className="min-w-0 bg-card p-7 text-card-ink shadow-[0_1.6rem_3rem_rgba(40,15,10,0.22)]" aria-labelledby="risk-title">
+            <div className="flex items-center justify-between">
+              <h3 id="risk-title" className="text-xl font-medium">Scam risk</h3>
+              {phase === "live" ? (
+                <span className="flex items-center gap-2 bg-maroon px-3 py-1 font-mono text-sm">
+                  <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-orange" aria-hidden="true" /> LIVE
+                </span>
+              ) : (
+                <span className="bg-cream px-3 py-1 font-mono text-sm text-ink">{phase === "ended" ? "ENDED" : "READY"}</span>
+              )}
+            </div>
+            <p className="mt-4 text-8xl tracking-[-0.06em] tabular-nums">
+              {risk}
+              <span className="text-5xl text-card-muted">%</span>
+            </p>
+            <div role="meter" aria-label="Scam risk" aria-valuemin={0} aria-valuemax={100} aria-valuenow={risk} className="mt-4 h-3 bg-[#4a2826]">
+              <motion.div className={`h-full ${v.bar}`} initial={false} animate={{ width: `${risk}%` }} transition={{ type: "spring", stiffness: 120, damping: 20 }} />
+            </div>
+            <motion.p key={verdict} initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} aria-live="assertive" className={`mt-6 px-4 py-3 text-2xl font-medium ${v.tone}`}>
+              {verdict === "LOW" && phase === "idle" ? "Waiting for a call" : v.text}
+            </motion.p>
+            {server?.scamType && server.scamType !== "Unclear" && <p className="mt-3 font-mono text-base text-card-muted">{server.scamType}</p>}
+            {verdict === "SCAM" && <p className="mt-4 border-l-4 border-orange bg-[#2a1515] p-4 text-xl leading-snug">{EXIT_LINE}</p>}
+            <p className="mt-6 font-mono text-sm text-card-muted">
+              {server?.source === "rules+gemini" ? "Instant checks + Gemini analyst" : "Instant checks"} · nothing is stored
+            </p>
           </div>
-          <motion.p
-            key={verdict}
-            initial={{ scale: 0.96, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            aria-live="assertive"
-            className={`mt-5 rounded-2xl px-4 py-3 text-2xl font-extrabold ${v.tone}`}
-          >
-            {verdict === "LOW" && phase === "idle" ? "Waiting for a call" : v.text}
-          </motion.p>
-          {server?.scamType && server.scamType !== "Unclear" && <p className="mt-3 text-lg text-slate-700">{server.scamType}</p>}
-          {verdict === "SCAM" && <p className="mt-3 rounded-2xl border-2 border-red-200 bg-red-50 p-4 text-xl font-semibold text-red-900">{EXIT_LINE}</p>}
-          <p className="mt-4 text-base text-slate-500">
-            {server?.source === "rules+gemini" ? "Instant checks + Gemini analyst" : "Instant checks"} · nothing is stored
-          </p>
         </div>
       </section>
 
       {/* ---------- live board ---------- */}
-      <section aria-label="Live call analysis" className="grid gap-6 lg:grid-cols-2">
-        <Panel title="Live conversation" className="lg:row-span-2">
+      <section id="board" aria-label="Live call analysis" className="mx-auto grid w-full max-w-7xl scroll-mt-4 gap-6 px-4 pb-24 sm:px-8 lg:grid-cols-2">
+        <Panel tag="/Live conversation/" className="lg:row-span-2">
           {lines.length === 0 ? (
-            <p className="text-lg text-slate-500">The call appears here word by word.</p>
+            <p className="text-lg text-muted">The call appears here word by word.</p>
           ) : (
-            <ol ref={transcriptRef} aria-live="polite" aria-label="Live transcript" className="flex max-h-[28rem] flex-col gap-3 overflow-y-auto pr-1">
+            <ol ref={transcriptRef} aria-live="polite" aria-label="Live transcript" className="flex max-h-[30rem] flex-col gap-3 overflow-y-auto pr-1">
               <AnimatePresence initial={false}>
                 {lines.map((l) => (
                   <motion.li
                     key={l.id}
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className={`rounded-2xl px-4 py-3 text-lg leading-snug ${
-                      l.speaker === "agent" ? "ml-6 bg-sky-700 text-white" : l.speaker === "scammer" ? "mr-6 bg-red-50 text-red-950" : "mr-6 bg-slate-100 text-slate-900"
+                    className={`px-4 py-3 text-lg leading-snug ${
+                      l.speaker === "agent" ? "ml-8 bg-card text-card-ink" : l.speaker === "scammer" ? "mr-8 border-l-4 border-maroon bg-[#f1e2dc]" : "mr-8 bg-chip"
                     }`}
                   >
-                    <span className="block text-sm font-bold uppercase tracking-wide opacity-80">{who(l.speaker)}</span>
+                    <span className="block font-mono text-xs uppercase tracking-widest opacity-70">{who(l.speaker)}</span>
                     {l.text}
                   </motion.li>
                 ))}
@@ -419,87 +410,94 @@ export default function Dashboard() {
           )}
         </Panel>
 
-        <Panel title="Scam tactics detected">
+        <Panel tag="/Scam tactics detected/">
           {tactics.length === 0 ? (
-            <p className="text-lg text-slate-500">None yet.</p>
+            <p className="text-lg text-muted">None yet.</p>
           ) : (
             <ul className="flex flex-col gap-3">
-              {tactics.map((t) => (
-                <li key={t.id} className="rounded-2xl border-l-8 border-red-500 bg-red-50/60 p-4">
-                  <strong className="text-lg text-slate-900">{t.label}</strong>
-                  <p className="text-base text-slate-700">{t.fact}</p>
-                  <q className="mt-1 block text-base italic text-slate-500">{t.evidence}</q>
+              {tactics.map((t, i) => (
+                <li key={t.id} className="grid grid-cols-[auto_1fr] gap-x-4 border-t border-chip-line pt-3">
+                  <span className="font-mono text-sm text-muted">{String(i + 1).padStart(2, "0")}</span>
+                  <div>
+                    <strong className="text-lg font-medium">{t.label}</strong>
+                    <p className="text-base text-muted">{t.fact}</p>
+                    <q className="mt-1 block font-mono text-sm text-maroon">{t.evidence}</q>
+                  </div>
                 </li>
               ))}
             </ul>
           )}
         </Panel>
 
-        <Panel title="Evidence from the call">
+        <Panel tag="/Evidence from the call/">
           {evidence.length === 0 && !server?.claimedIdentity ? (
-            <p className="text-lg text-slate-500">Numbers, UPI IDs and names the caller gives appear here.</p>
+            <p className="text-lg text-muted">Numbers, UPI IDs and names the caller gives appear here.</p>
           ) : (
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-lg">
+            <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-lg">
               {server?.claimedIdentity && (
                 <>
-                  <dt className="font-semibold text-slate-600">Claimed to be</dt>
-                  <dd className="text-slate-900">{server.claimedIdentity}</dd>
+                  <dt className="font-mono text-sm text-muted">Claimed to be</dt>
+                  <dd>{server.claimedIdentity}</dd>
                 </>
               )}
               {evidence.map(([k, vals]) => (
                 <div key={k} className="contents">
-                  <dt className="font-semibold text-slate-600">{k}</dt>
-                  <dd className="break-all font-mono text-slate-900">{vals.join(", ")}</dd>
+                  <dt className="font-mono text-sm text-muted">{k}</dt>
+                  <dd className="break-all font-mono">{vals.join(", ")}</dd>
                 </div>
               ))}
             </dl>
           )}
         </Panel>
 
-        <Panel title="Don’t stay alone with this">
-          <p className="text-lg text-slate-600">Scammers win by keeping you isolated. PauseLine can phone a family member for you right now.</p>
+        <Panel tag="/Family alert/" id="family">
+          <p className="text-xl font-medium">Don’t stay alone with this.</p>
+          <p className="mt-1 text-lg text-muted">Scammers win by keeping you isolated. PauseLine can phone a family member for you right now.</p>
           <form onSubmit={alertFamily} noValidate className="mt-4 grid gap-3 sm:grid-cols-2">
             <Field id="caller-name" name="callerName" label="Your name" placeholder="e.g. Ramesh" autoComplete="name" />
             <Field id="family-name" name="familyName" label="Family member’s name" placeholder="e.g. Priya" />
             <div className="sm:col-span-2">
               <Field id="family-phone" name="phone" label="Their mobile number" placeholder="10-digit number" type="tel" inputMode="numeric" />
             </div>
-            <button type="submit" disabled={familyBusy} className={`${btn} bg-emerald-700 text-white hover:bg-emerald-800 sm:col-span-2`}>
+            <button type="submit" disabled={familyBusy} className={`${btn} sq-maroon sm:col-span-2`}>
               📞 Call my family now
             </button>
           </form>
-          <p role="status" aria-live="polite" className="mt-2 text-lg text-slate-700">{familyStatus}</p>
+          <p role="status" aria-live="polite" className="mt-2 text-lg">{familyStatus}</p>
           <div className="mt-3 flex flex-wrap gap-3">
-            <a href="tel:1930" className={`${btn} border-2 border-slate-300 text-slate-900`}>Call 1930 (money lost)</a>
-            <a href="tel:112" className={`${btn} border-2 border-slate-300 text-slate-900`}>Call 112</a>
+            <a href="tel:1930" className={`${btn} sq-white border border-ink`}>Call 1930 (money lost)</a>
+            <a href="tel:112" className={`${btn} sq-white border border-ink`}>Call 112</a>
           </div>
         </Panel>
 
-        <Panel title="Ready-made complaint" className="lg:col-span-2">
+        <Panel tag="/Ready-made complaint/" className="lg:col-span-2">
           <textarea
             readOnly
             rows={6}
             aria-label="Complaint draft"
             value={server?.complaintDraft || "The complaint appears here after the call is analysed."}
-            className="w-full rounded-xl border-2 border-slate-200 bg-slate-50 p-4 text-lg text-slate-900"
+            className="w-full border border-chip-line bg-beige p-4 text-lg"
           />
           <div className="mt-3 flex flex-wrap gap-3">
-            <button type="button" onClick={copyComplaint} disabled={!server?.complaintDraft} className={`${btn} bg-slate-900 text-white`}>
+            <button type="button" onClick={copyComplaint} disabled={!server?.complaintDraft} className={`${btn} sq-maroon`}>
               Copy complaint
             </button>
-            <a href="https://sancharsaathi.gov.in/sfc/" target="_blank" rel="noopener noreferrer" className={`${btn} border-2 border-slate-300 text-slate-900`}>
-              Report on Chakshu
+            <a href="https://sancharsaathi.gov.in/sfc/" target="_blank" rel="noopener noreferrer" className={`${btn} sq-white border border-ink`}>
+              Report on Chakshu ↗
             </a>
-            <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener noreferrer" className={`${btn} border-2 border-slate-300 text-slate-900`}>
-              cybercrime.gov.in
+            <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener noreferrer" className={`${btn} sq-white border border-ink`}>
+              cybercrime.gov.in ↗
             </a>
           </div>
           {server?.nextSteps?.length ? (
-            <ul className="mt-4 list-disc pl-6 text-lg text-slate-800">
-              {server.nextSteps.map((s) => (
-                <li key={s}>{s}</li>
+            <ol className="mt-5 grid gap-2 text-lg">
+              {server.nextSteps.map((s, i) => (
+                <li key={s} className="flex gap-3">
+                  <span className="font-mono text-sm text-muted">{String(i + 1).padStart(2, "0")}</span>
+                  {s}
+                </li>
               ))}
-            </ul>
+            </ol>
           ) : null}
         </Panel>
       </section>
@@ -507,10 +505,20 @@ export default function Dashboard() {
   );
 }
 
-function Panel({ title, className = "", children }: { title: string; className?: string; children: React.ReactNode }) {
+function Tag({ children }: { children: React.ReactNode }) {
   return (
-    <section className={`min-w-0 rounded-3xl border-2 border-slate-200 bg-white p-6 shadow-sm ${className}`}>
-      <h2 className="mb-4 text-xl font-bold text-slate-900">{title}</h2>
+    <span className="inline-flex items-center gap-2 font-mono text-sm text-muted">
+      <Asterisk size="0.9em" /> {children}
+    </span>
+  );
+}
+
+function Panel({ tag, id, className = "", children }: { tag: string; id?: string; className?: string; children: React.ReactNode }) {
+  return (
+    <section id={id} aria-label={tag.replaceAll("/", "")} className={`min-w-0 scroll-mt-4 border border-chip-line bg-paper p-6 ${className}`}>
+      <div className="mb-5">
+        <Tag>{tag}</Tag>
+      </div>
       {children}
     </section>
   );
@@ -519,7 +527,7 @@ function Panel({ title, className = "", children }: { title: string; className?:
 function Field({ id, label, ...rest }: { id: string; label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-base font-semibold text-slate-700">
+      <label htmlFor={id} className="mb-1 block font-mono text-sm text-muted">
         {label}
       </label>
       <input id={id} maxLength={40} className={input} {...rest} />
