@@ -1,0 +1,239 @@
+/**
+ * PauseLine API handlers on standard Request/Response, so route files stay one line
+ * and tests can inject fake Vaani, Gemini and fetch.
+ */
+import { analyzeText, verdictFor, TACTICS, type RuleResult, type TacticHit } from "./rules.ts";
+import { CAPTION_HOSTS, HttpError, type VaaniClient } from "./vaani.ts";
+import type { AiAnalysis, GeminiAnalyst } from "./gemini.ts";
+
+const MAX_TRANSCRIPT = 20_000;
+const MAX_BODY = 64_000;
+const CAPTION_TTL_MS = 30 * 60_000;
+const MAX_TRACKED = 500;
+
+/** Normalise an Indian mobile number to E.164, or return null. */
+export function toIndianE164(input: unknown): string | null {
+  if (typeof input !== "string") return null;
+  const digits = input.replace(/[\s()-]/g, "").replace(/^\+?91(?=\d{10}$)/, "").replace(/^0(?=\d{10}$)/, "");
+  return /^[6-9]\d{9}$/.test(digits) ? `+91${digits}` : null;
+}
+
+/** Clean a short person name for prompts: letters, spaces, dots only. */
+export function cleanName(input: unknown, fallback: string): string {
+  const s = typeof input === "string" ? input.replace(/[^\p{L} .'-]/gu, "").trim().slice(0, 40) : "";
+  return s || fallback;
+}
+
+/** Combine the instant rule result with Gemini's assessment. Safety-biased: higher risk wins. */
+export function mergeAnalysis(rules: RuleResult, ai: AiAnalysis | null) {
+  const byId = new Map<string, TacticHit>(rules.tactics.map((t) => [t.id, t]));
+  for (const t of ai?.tactics ?? []) {
+    const def = TACTICS.find((d) => d.id === t.id);
+    if (def && !byId.has(t.id)) byId.set(t.id, { id: def.id, label: def.label, fact: def.fact, evidence: t.evidence });
+  }
+  const uniq = (...lists: string[][]) => [...new Set(lists.flat().filter(Boolean))];
+  const risk = Math.max(rules.risk, Number.isInteger(ai?.risk) ? Math.min(100, Math.max(0, ai!.risk)) : 0);
+  return {
+    risk,
+    verdict: verdictFor(risk),
+    source: ai ? "rules+gemini" : "rules",
+    scamType: ai?.scam_type ?? (risk >= 70 ? "Digital arrest scam pattern" : "Unclear"),
+    stage: ai?.stage ?? "unclear",
+    claimedIdentity: ai?.claimed_identity ?? "",
+    tactics: [...byId.values()],
+    indicators: {
+      phones: uniq(rules.indicators.phones, ai?.indicators?.phones ?? []),
+      upiIds: uniq(rules.indicators.upiIds, ai?.indicators?.upi_ids ?? []),
+      accounts: uniq(rules.indicators.accounts, ai?.indicators?.accounts ?? []),
+      appsOrLinks: uniq(ai?.indicators?.apps_or_links ?? []),
+    },
+    summary: ai?.summary ?? "",
+    nextSteps: ai?.next_steps ?? [],
+    complaintDraft: ai?.complaint_draft ?? "",
+  };
+}
+export type Analysis = ReturnType<typeof mergeAnalysis> & { warning?: string };
+
+/** Guardian mode: PauseLine is merged into a live scam call as a third party. */
+export const GUARDIAN = {
+  greeting: "PauseLine here. Tap Merge now to add me to your call. I will stay with you.",
+  prompt: `You are PauseLine, a scam-protection guardian that the user has just merged into a LIVE phone call with a stranger who may be a scammer. You now hear both people. The protected person called you in; the other voice is the caller.
+Turn 1 after you hear the other caller: say firmly, once: "This call is now monitored by PauseLine scam protection. Please state your full name, badge number and police station."
+After that: stay quiet unless needed. If you hear any of: police, CBI, customs, TRAI, RBI or court plus arrest threats, money transfer, verification account, OTP, a request to keep it secret or stay on video, say to the protected person in at most two short sentences: "This is a digital arrest scam. You are not under arrest. Hang up now and do not send any money."
+If the caller hangs up or goes quiet, tell the protected person: "You are safe. Do not call that number back. Report it on Sanchar Saathi Chakshu."
+Otherwise, when you must reply, say only: "PauseLine is listening."
+Never argue with the caller. Never ask for personal, bank or OTP details. Keep every reply under 25 words.`,
+};
+
+/**
+ * Fixed-window rate limiter per client key. In-memory: correct for one Cloud Run instance.
+ * shortcut: per-instance counts, move to Redis/Memorystore if max-instances goes above 1.
+ */
+export function createRateLimiter(windowMs: number, max: number, now = () => Date.now()) {
+  const hits = new Map<string, { count: number; reset: number }>();
+  return (key: string): boolean => {
+    const t = now();
+    if (hits.size > 5_000) for (const [k, v] of hits) if (v.reset <= t) hits.delete(k);
+    const h = hits.get(key);
+    if (!h || h.reset <= t) {
+      hits.set(key, { count: 1, reset: t + windowMs });
+      return true;
+    }
+    h.count += 1;
+    return h.count <= max;
+  };
+}
+
+/** Cloud Run's front end appends the real client IP last; earlier entries are client-supplied. */
+export function clientKey(req: Request): string {
+  const xff = req.headers.get("x-forwarded-for");
+  return xff?.split(",").at(-1)?.trim() || "local";
+}
+
+const json = (body: unknown, status = 200, headers: HeadersInit = {}) =>
+  Response.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
+
+async function readJson(req: Request): Promise<Record<string, unknown> | null> {
+  const text = await req.text();
+  if (text.length > MAX_BODY) throw new HttpError("Request is too large.", 413);
+  try {
+    const v = JSON.parse(text || "{}");
+    return v && typeof v === "object" && !Array.isArray(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Errors: a clear message for the user, never a stack trace. */
+function fail(err: unknown): Response {
+  if (err instanceof HttpError) return json({ error: err.message }, err.status);
+  console.error("request failed:", err instanceof Error ? err.message : err);
+  return json({ error: "Something went wrong. Please try again." }, 500);
+}
+
+export type Deps = { vaani: VaaniClient | null; gemini: GeminiAnalyst; fetchImpl?: typeof fetch; now?: () => number };
+
+export function createApi({ vaani, gemini, fetchImpl = fetch, now = () => Date.now() }: Deps) {
+  const analyzeLimit = createRateLimiter(60_000, 40, now);
+  const callLimit = createRateLimiter(10 * 60_000, 6, now);
+  const tooMany = () => json({ error: "Too many requests. Please wait a minute." }, 429, { "Retry-After": "60" });
+  const noVoice = () => json({ error: "Voice calls are not configured on this server." }, 503);
+
+  /** callId -> caption URL. Caption URLs stay server-side; the browser gets a same-origin proxy. */
+  const captionUrls = new Map<string, { url: string; expires: number }>();
+  const rememberCaptions = (callId: string, url: string) => {
+    if (!callId || !url) return;
+    for (const [id, v] of captionUrls) if (v.expires < now()) captionUrls.delete(id);
+    if (captionUrls.size >= MAX_TRACKED) captionUrls.delete(captionUrls.keys().next().value!);
+    captionUrls.set(callId, { url, expires: now() + CAPTION_TTL_MS });
+  };
+
+  return {
+    health: () => json({ ok: true, gemini: gemini.enabled, voice: Boolean(vaani) }),
+
+    async webSession(req: Request) {
+      if (!callLimit(clientKey(req))) return tooMany();
+      if (!vaani) return noVoice();
+      try {
+        return json(await vaani.startWebSession());
+      } catch (err) {
+        return fail(err);
+      }
+    },
+
+    async phoneSession(req: Request) {
+      if (!callLimit(clientKey(req))) return tooMany();
+      if (!vaani) return noVoice();
+      try {
+        const body = await readJson(req);
+        const phone = toIndianE164(body?.phone);
+        if (!phone) return json({ error: "Enter a valid 10-digit Indian mobile number." }, 400);
+        const guardian = body?.mode === "guardian";
+        const { callId, captionsUrl } = await vaani.callPhone({
+          phone,
+          name: cleanName(body?.name, "Caller"),
+          ...(guardian ? { systemPrompt: GUARDIAN.prompt, greeting: GUARDIAN.greeting } : {}),
+        });
+        rememberCaptions(callId, captionsUrl);
+        return json({ callId });
+      } catch (err) {
+        return fail(err);
+      }
+    },
+
+    /** Same-origin Server-Sent Events proxy for a phone call's live captions. */
+    async captions(req: Request, callId: string) {
+      const entry = captionUrls.get(callId);
+      if (!entry || entry.expires < now()) return json({ error: "Unknown or expired call." }, 404);
+      let upstreamUrl: URL;
+      try {
+        upstreamUrl = new URL(entry.url);
+      } catch {
+        return json({ error: "Bad caption stream URL." }, 502);
+      }
+      if (upstreamUrl.protocol !== "https:" || !CAPTION_HOSTS.has(upstreamUrl.hostname)) {
+        return json({ error: "Caption stream host not allowed." }, 502);
+      }
+      try {
+        // req.signal aborts the upstream fetch when the browser closes the stream.
+        const upstream = await fetchImpl(upstreamUrl, { signal: req.signal, headers: { Accept: "text/event-stream" } });
+        if (!upstream.ok || !upstream.body) return json({ error: "Caption stream unavailable." }, 502);
+        return new Response(upstream.body, {
+          headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no" },
+        });
+      } catch {
+        return json({ error: "Caption stream failed." }, 502);
+      }
+    },
+
+    async analyze(req: Request) {
+      if (!analyzeLimit(clientKey(req))) return tooMany();
+      let body: Record<string, unknown> | null;
+      try {
+        body = await readJson(req);
+      } catch (err) {
+        return fail(err);
+      }
+      const transcript = body?.transcript;
+      if (typeof transcript !== "string" || !transcript.trim()) return json({ error: "transcript must be a non-empty string." }, 400);
+      if (transcript.length > MAX_TRANSCRIPT) return json({ error: `transcript is limited to ${MAX_TRANSCRIPT} characters.` }, 413);
+      // Score only what callers said: PauseLine's own warnings must not raise the risk.
+      const rules = analyzeText(transcript.split("\n").filter((l) => !/^agent:/i.test(l)).join("\n"));
+      let ai: AiAnalysis | null = null;
+      let warning: string | undefined;
+      if (gemini.enabled) {
+        try {
+          ai = await gemini.analyze(transcript);
+        } catch (err) {
+          warning = "AI analyst unavailable; showing instant rule-based result.";
+          console.error("gemini analyze failed:", err instanceof Error ? err.message : err); // never log the transcript
+        }
+      }
+      return json({ ...mergeAnalysis(rules, ai), ...(warning ? { warning } : {}) });
+    },
+
+    async alertFamily(req: Request) {
+      if (!callLimit(clientKey(req))) return tooMany();
+      if (!vaani) return noVoice();
+      try {
+        const body = await readJson(req);
+        const phone = toIndianE164(body?.phone);
+        if (!phone) return json({ error: "Enter a valid 10-digit Indian mobile number for your family member." }, 400);
+        const family = cleanName(body?.familyName, "there");
+        const caller = cleanName(body?.callerName, "your family member");
+        const summary = typeof body?.summary === "string" ? body.summary.replace(/[{}<>]/g, "").slice(0, 300) : "";
+        const message = `${caller} is on a call with a suspected scammer and PauseLine flagged it.${summary ? " " + summary : ""}`;
+        const { callId } = await vaani.callPhone({
+          phone,
+          name: family,
+          greeting: `Hello ${family}, this is PauseLine. ${message} Please call ${caller} right now and make sure no money is sent.`,
+          systemPrompt: `You are PauseLine, an Indian scam-prevention service, calling ${family} on behalf of ${caller}. Facts: ${message} Your only goal: make sure ${family} calls ${caller} immediately, stays calm, and helps ${caller} hang up on the scammer and not pay anything. Answer questions in at most two short sentences. Never ask for personal, bank or OTP details. If money was already sent, tell them to call 1930 now.`,
+        });
+        return json({ callId });
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  };
+}
+export type Api = ReturnType<typeof createApi>;

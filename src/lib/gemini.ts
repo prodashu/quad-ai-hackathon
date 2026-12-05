@@ -3,10 +3,23 @@
  * scam assessment plus the evidence a victim needs for a complaint.
  */
 import { GoogleGenAI } from "@google/genai";
+import type { TacticId } from "./rules.ts";
 
 const TIMEOUT_MS = 15_000;
 
-/** JSON schema Gemini must follow (structured output, no free-text parsing). */
+/** What Gemini returns (enforced by ANALYSIS_SCHEMA, no free-text parsing). */
+export type AiAnalysis = {
+  scam_type: string;
+  stage: "approach" | "hook" | "payment_demand" | "not_a_scam" | "unclear";
+  risk: number;
+  tactics: { id: TacticId; evidence: string }[];
+  claimed_identity: string;
+  indicators: { phones: string[]; upi_ids: string[]; accounts: string[]; apps_or_links: string[] };
+  summary: string;
+  next_steps: string[];
+  complaint_draft: string;
+};
+
 export const ANALYSIS_SCHEMA = {
   type: "object",
   properties: {
@@ -42,25 +55,23 @@ export const ANALYSIS_SCHEMA = {
   required: ["scam_type", "stage", "risk", "tactics", "claimed_identity", "indicators", "summary", "next_steps", "complaint_draft"],
 };
 
-const INSTRUCTIONS = `You are the analyst behind PauseLine, an Indian helpline people call BEFORE paying when they suspect a scam.
-The transcript is a call between the PauseLine voice agent ("agent") and a worried caller ("user") describing what a suspected scammer said or did.
-Judge the SCAMMER's behaviour as described by the user. Focus on digital-arrest scams (fake CBI/police/customs/TRAI/RBI, threats of arrest, "stay on video call", "don't tell family", money "for verification").
+const INSTRUCTIONS = `You are the analyst behind PauseLine, an Indian scam-protection voice agent.
+Transcript speakers: AGENT is PauseLine itself. USER is the protected person; when PauseLine has been merged into a live call, USER lines can also carry the other caller's voice. SCAMMER is the suspected scammer.
+Judge the suspected scammer's behaviour. Focus on digital-arrest scams (fake CBI/police/customs/TRAI/RBI, threats of arrest, "stay on video call", "don't tell family", money "for verification").
 Facts: Indian law has no "digital arrest"; police never ask for money, OTPs or secrecy over calls.
-Be safety-biased: when unsure between two risk levels, pick the higher. Never invent indicators that are not in the transcript.
-Write the complaint in first person for the caller, factual, under 120 words, in English.`;
+Never score PauseLine's own warnings as scam evidence. Be safety-biased: when unsure between two risk levels, pick the higher. Never invent indicators that are not in the transcript.
+Write the complaint in first person for the protected person, factual, under 120 words, in English.`;
 
-/**
- * @param {{apiKey: string, model?: string, client?: {models: {generateContent: Function}}}} opts
- */
-export function createGeminiAnalyst({ apiKey, model = "gemini-3.8-flash", client } = {}) {
-  const ai = client ?? (apiKey ? new GoogleGenAI({ apiKey }) : null);
+type GenAiLike = { models: { generateContent(req: unknown): Promise<{ text?: string }> } };
+
+export type GeminiAnalyst = { enabled: boolean; analyze(transcript: string): Promise<AiAnalysis> };
+
+export function createGeminiAnalyst(opts: { apiKey?: string; model?: string; client?: GenAiLike } = {}): GeminiAnalyst {
+  const { apiKey, model = "gemini-3.8-flash", client } = opts;
+  const ai: GenAiLike | null = client ?? (apiKey ? (new GoogleGenAI({ apiKey }) as unknown as GenAiLike) : null);
 
   return {
     enabled: Boolean(ai),
-    /**
-     * @param {string} transcript
-     * @returns {Promise<object>} object matching ANALYSIS_SCHEMA
-     */
     async analyze(transcript) {
       if (!ai) throw new Error("Gemini is not configured");
       const call = ai.models.generateContent({
@@ -68,13 +79,13 @@ export function createGeminiAnalyst({ apiKey, model = "gemini-3.8-flash", client
         contents: [{ role: "user", parts: [{ text: `${INSTRUCTIONS}\n\nTRANSCRIPT:\n${transcript}` }] }],
         config: { responseMimeType: "application/json", responseJsonSchema: ANALYSIS_SCHEMA, temperature: 0.2 },
       });
-      let timer;
-      const timeout = new Promise((_, reject) => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const timeout = new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(new Error("Gemini timed out")), TIMEOUT_MS);
       });
       try {
         const res = await Promise.race([call, timeout]);
-        return JSON.parse(res.text);
+        return JSON.parse(res.text ?? "{}") as AiAnalysis;
       } finally {
         clearTimeout(timer);
       }

@@ -7,10 +7,14 @@
  * tactics: risk = 1 - prod(1 - p_i), so repeats never inflate the score.
  */
 
-/** @typedef {{id: string, label: string, p: number, fact: string, patterns: RegExp[]}} Tactic */
+export type TacticId = "authority" | "threat" | "isolation" | "urgency" | "money" | "credentials" | "remote";
+export type Verdict = "SCAM" | "SUSPICIOUS" | "LOW";
+export type Tactic = { id: TacticId; label: string; p: number; fact: string; patterns: RegExp[] };
+export type TacticHit = { id: TacticId; label: string; fact: string; evidence: string };
+export type Indicators = { phones: string[]; upiIds: string[]; accounts: string[]; ifsc: string[] };
+export type RuleResult = { risk: number; verdict: Verdict; tactics: TacticHit[]; indicators: Indicators };
 
-/** @type {Tactic[]} */
-export const TACTICS = [
+export const TACTICS: Tactic[] = [
   {
     id: "authority",
     label: "Fake authority",
@@ -93,7 +97,7 @@ export const TACTICS = [
 ];
 
 /** Speech-to-text spellings that should read as the canonical word. */
-const STT_VARIANTS = [
+const STT_VARIANTS: [RegExp, string][] = [
   [/\bc\.? ?b\.? ?i\b|\bsee bee eye\b/g, "cbi"],
   [/\be\.? ?d\.? (officer|department|case)\b/g, "enforcement directorate $1"],
   [/\bany ?desk\b/g, "anydesk"],
@@ -106,10 +110,8 @@ const STT_VARIANTS = [
 
 /**
  * Lowercase, unify quotes and punctuation, and map common speech-to-text variants.
- * @param {string} text
- * @returns {string}
  */
-export function normalize(text) {
+export function normalize(text: string): string {
   let t = String(text || "").toLowerCase().replace(/[’`]/g, "'").replace(/[^a-z0-9@.'\s+-]/g, " ");
   for (const [re, sub] of STT_VARIANTS) t = t.replace(re, sub);
   return t.replace(/\s+/g, " ").trim();
@@ -117,14 +119,12 @@ export function normalize(text) {
 
 /**
  * Pull the scammer's identifiers out of the transcript, for the complaint.
- * @param {string} text raw transcript
- * @returns {{phones: string[], upiIds: string[], accounts: string[], ifsc: string[]}}
  */
-export function extractIndicators(text) {
+export function extractIndicators(text: string): Indicators {
   const raw = String(text || "");
   // STT often spaces digits out ("98 765 43210"): join digit groups before matching.
   const joined = raw.replace(/(\d)[\s-]+(?=\d)/g, "$1");
-  const uniq = (arr) => [...new Set(arr)];
+  const uniq = (arr: string[]) => [...new Set(arr)];
   const phones = uniq((joined.match(/(?:\+?91)?[6-9]\d{9}\b/g) || []).map((p) => p.replace(/^\+?91/, "").slice(-10)));
   const upiIds = uniq((raw.toLowerCase().match(/\b[a-z0-9._-]{2,64}@[a-z]{2,30}\b(?!\.)/g) || []));
   const accounts = uniq((joined.match(/\b\d{9,18}\b/g) || []).filter((n) => !phones.some((p) => n.endsWith(p) && n.length <= 12)));
@@ -135,12 +135,10 @@ export function extractIndicators(text) {
 /**
  * Score a transcript. Each tactic counts once (noisy-OR); a classic digital-arrest
  * combination (authority + money/credentials + secrecy/threat) is floored at 85.
- * @param {string} text
- * @returns {{risk: number, verdict: "SCAM"|"SUSPICIOUS"|"LOW", tactics: {id: string, label: string, fact: string, evidence: string}[], indicators: ReturnType<typeof extractIndicators>}}
  */
-export function analyzeText(text) {
+export function analyzeText(text: string): RuleResult {
   const norm = normalize(text);
-  const tactics = [];
+  const tactics: TacticHit[] = [];
   for (const t of TACTICS) {
     for (const re of t.patterns) {
       const m = norm.match(re);
@@ -158,11 +156,8 @@ export function analyzeText(text) {
   return { risk, verdict: verdictFor(risk), tactics, indicators: extractIndicators(text) };
 }
 
-/**
- * @param {number} risk 0-100
- * @returns {"SCAM"|"SUSPICIOUS"|"LOW"}
- */
-export function verdictFor(risk) {
+/** 70+ is a scam, 35+ is suspicious. */
+export function verdictFor(risk: number): Verdict {
   if (risk >= 70) return "SCAM";
   if (risk >= 35) return "SUSPICIOUS";
   return "LOW";

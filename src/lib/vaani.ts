@@ -9,14 +9,28 @@ const TIMEOUT_MS = 20_000;
 /** Only these hosts may serve live-caption streams we proxy (blocks SSRF via a forged URL). */
 export const CAPTION_HOSTS = new Set(["api.vaanivoice.ai"]);
 
-/**
- * @param {{apiKey: string, agentId: string, fetchImpl?: typeof fetch}} opts
- */
-export function createVaaniClient({ apiKey, agentId, fetchImpl = fetch }) {
+export class HttpError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export type WebSession = { token: string; url: string; room: string; captionsUrl: string };
+export type PhoneCall = { phone: string; name: string; systemPrompt?: string; greeting?: string };
+
+export type VaaniClient = {
+  startWebSession(): Promise<WebSession>;
+  callPhone(p: PhoneCall): Promise<{ callId: string; captionsUrl: string }>;
+};
+
+export function createVaaniClient(opts: { apiKey: string; agentId: string; fetchImpl?: typeof fetch }): VaaniClient {
+  const { apiKey, agentId, fetchImpl = fetch } = opts;
   if (!apiKey || !agentId) throw new Error("VAANI_API_KEY and VAANI_AGENT_ID are required");
 
   /** POST to Vaani and return parsed JSON, throwing Vaani's own error message on failure. */
-  async function post(path, body) {
+  async function post(path: string, body: unknown) {
     const res = await fetchImpl(BASE + path, {
       method: "POST",
       headers: { "X-API-Key": apiKey, "Content-Type": "application/json" },
@@ -25,9 +39,7 @@ export function createVaaniClient({ apiKey, agentId, fetchImpl = fetch }) {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || data.success === false) {
-      const err = new Error(data.message || `Vaani request failed (${res.status})`);
-      err.status = res.status >= 400 && res.status < 500 ? 400 : 502;
-      throw err;
+      throw new HttpError(data.message || `Vaani request failed (${res.status})`, res.status >= 400 && res.status < 500 ? 400 : 502);
     }
     return data;
   }
@@ -39,12 +51,9 @@ export function createVaaniClient({ apiKey, agentId, fetchImpl = fetch }) {
       return { token: d.token, url: d.connection_url, room: d.room_name, captionsUrl: d.live_captions_url };
     },
 
-    /**
-     * Have the PauseLine agent phone someone. Optional per-call persona override.
-     * @param {{phone: string, name: string, systemPrompt?: string, greeting?: string}} p
-     */
+    /** Have the PauseLine agent phone someone, with an optional per-call persona override. */
     async callPhone({ phone, name, systemPrompt, greeting }) {
-      const body = { agent_id: agentId, medium: "telephony", contact_number: phone, name };
+      const body: Record<string, unknown> = { agent_id: agentId, medium: "telephony", contact_number: phone, name };
       if (systemPrompt) {
         body.modify_agent = {
           persona: {

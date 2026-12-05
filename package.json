@@ -1,23 +1,36 @@
 {
   "name": "pauseline",
   "version": "1.0.0",
-  "description": "PauseLine: the AI helpline you call before you pay. Stops digital-arrest scams at the hook stage.",
+  "private": true,
+  "description": "PauseLine: an AI voice guardian that joins a live scam call and stops digital-arrest fraud before money moves.",
   "type": "module",
-  "main": "src/index.js",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.18"
   },
   "scripts": {
-    "start": "node src/index.js",
-    "dev": "node --env-file=.env --watch src/index.js",
-    "test": "node --test test/"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/*.test.ts\""
   },
-  "license": "MIT",
   "dependencies": {
     "@google/genai": "^3.7.0",
-    "express": "^4.22.3",
-    "express-rate-limit": "^8.7.5",
-    "helmet": "^8.3.0",
-    "livekit-client": "^2.26.2"
+    "livekit-client": "^2.26.2",
+    "motion": "^15.0.1",
+    "next": "16.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.0",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5"
   }
 }
