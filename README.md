@@ -16,10 +16,11 @@ Stage chosen: **the hook**, the live "digital arrest" call, where a fake CBI or 
 1. **Guardian mode: "PauseLine, join my call".** The person enters their number. PauseLine (a Vaani real-time voice agent) phones them, and they tap **Merge / Add call**. The AI now hears the scammer and:
    - announces itself: *"This call is now monitored by PauseLine scam protection. Please state your full name, badge number and police station."* Scammers usually hang up here.
    - when scam signals appear, tells the victim out loud: *"This is a digital arrest scam. You are not under arrest. Hang up now and do not send any money."*
-2. **Live dashboard.** Captions stream in word by word. Every line is scored **instantly** in the browser by a rule engine, and every 8 s by a **Gemini** analyst that returns structured JSON. The UI always shows the **higher** of the two risks (safety-biased).
+2. **Live dashboard.** Captions stream in word by word. Every line is scored **instantly** in the browser by a rule engine, and every 15 s by a **Gemini** analyst that returns structured JSON (capped at 8 Gemini calls a minute across all users, with a 60 s pause after any error, to stay inside the free tier). The UI always shows the **higher** of the two risks (safety-biased).
 3. **Don't stay alone.** One tap and PauseLine **phones a family member** with a short spoken briefing, which breaks the isolation the scam depends on.
 4. **Evidence + complaint.** Phone numbers, UPI IDs, accounts and the claimed identity are extracted, and Gemini writes a ready-to-paste complaint for Chakshu or cybercrime.gov.in.
-5. **Helpline mode** ("Just call me to talk", or "Talk in the browser") for people who want to check a call they already had. On a WhatsApp or video call, which can't be merged, put the call on speaker and use "Talk in the browser": PauseLine listens through the microphone.
+5. **WhatsApp and video calls.** These can't be merged, so the person puts the call on speaker and taps **Listen on this device**. PauseLine then listens through the browser microphone.
+6. **Real-call demo.** "Watch it stop a scam" replays a real PauseLine call from 5 Dec 2026 (Vaani call `outbound-1796450467-12c1d775`, 1 min 41 s, median reply latency 732 ms). It was a fake-police "digital arrest" over WhatsApp video, and the rule engine scores it 88% SCAM.
 
 ## Architecture
 
@@ -46,7 +47,7 @@ flowchart LR
 ## Why it is built this way
 
 - **Real time, two layers.** Rules give an answer in under a millisecond per line, and Gemini adds judgement plus the complaint text. If Gemini is down, the rules still protect the user, and the API says so in a `warning` field.
-- **Agent's own words are never scored.** PauseLine says "transfer money" and "OTP" while warning people, so `AGENT:` lines are filtered out before scoring.
+- **Agent's own words are never scored.** PauseLine says "transfer money" and "OTP" while warning people, so `AGENT:` lines are filtered out before scoring. There is one exception, an "affirm intent" rule ([`scoredText`](src/lib/rules.ts)). When PauseLine asks *"Is he asking for money, an OTP, or to keep it secret?"* and the person answers *"Yeah all"* with no negation, the question counts as the person's own words.
 - **Stale answers can't overwrite a new call.** Each call bumps a sequence number, and late Gemini replies from an older call are dropped. Only one analysis request is in flight at a time.
 
 ## Security
@@ -57,6 +58,13 @@ flowchart LR
 - Per-IP rate limits: 40 analyses/min, 6 calls per 10 min. The IP is the last `X-Forwarded-For` hop (the one Cloud Run adds).
 - Headers: CSP (`connect-src` limited to self and Vaani), `nosniff`, HSTS, `frame-ancestors 'none'`, Permissions-Policy (microphone for self only), no `X-Powered-By`.
 - Transcripts are never logged or stored. Errors return a plain message, never a stack.
+
+## Design
+
+- The page uses one editorial system: beige and oxblood, Inter Tight with JetBrains Mono, square buttons and parallax wires.
+- The hero shows a phone in the middle of a fake-police call, with PauseLine's real warning on its screen.
+- "How it works" is four hand-drawn, annotated doodles instead of paragraphs.
+- Every figure names its source: ₹1,918 crore lost to digital-arrest scams in 2024 (MHA data), and up to 80% recovered when reported to 1930 within 2 hours (1930 helpline operators).
 
 ## Accessibility
 
@@ -70,9 +78,10 @@ npm run typecheck
 npm run lint
 ```
 
-21 tests cover the rule engine (scam vs normal call, noisy-OR, speech-to-text variants, indicator extraction, a 25,000-character worst case) and every API route with fake Vaani, Gemini and fetch:
+24 tests cover the rule engine (scam vs normal call, noisy-OR, speech-to-text variants, indicator extraction, a 25,000-character worst case) and every API route with fake Vaani, Gemini and fetch:
 
-- the merge where the higher risk wins, and the fallback when Gemini fails
+- the merge where the higher risk wins, the fallback when Gemini fails, the 8-a-minute Gemini cap and the 60 s pause
+- the yes-to-a-question rule, checked against the real call transcript
 - ignoring the agent's own lines, input validation and the 413 limits
 - the guardian persona, the SSE proxy and its SSRF refusal
 - family-alert sanitising and the rate limits
