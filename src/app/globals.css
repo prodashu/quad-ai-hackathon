@@ -4,6 +4,7 @@
 @theme inline {
   --font-sans: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --font-hand: var(--font-caveat), "Comic Sans MS", cursive;
   --color-beige: #e4e0d1;
   --color-paper: #efebdf;
   --color-ink: #1b1613;

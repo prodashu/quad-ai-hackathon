@@ -1,6 +1,6 @@
 "use client";
 
-/** Hero phone: a live fake "CBI officer" call with PauseLine merged in and warning out loud. */
+/** Hero phone: a fake-police WhatsApp video call; PauseLine's line is verbatim from the real 5 Dec 2026 call. */
 import { useEffect, useState } from "react";
 import Asterisk from "./Asterisk";
 
@@ -18,15 +18,15 @@ export default function PhoneMock({ risk }: { risk: number }) {
     <div
       className="phone"
       role="img"
-      aria-label={`A phone on a live call with a fake CBI officer. PauseLine has joined the call, rates it ${risk}% scam and says: this is a digital arrest scam, hang up.`}
+      aria-label={`A phone on a WhatsApp video call with a fake police officer. PauseLine has joined, rates it ${risk}% scam and says: this is a digital arrest scam.`}
     >
       <div className="phone-screen" aria-hidden="true">
         <p className="phone-status">
           <span>9:41</span>
           <span>5G ▮▮▮</span>
         </p>
-        <p className="phone-small">Unknown caller · {time}</p>
-        <p className="phone-name">“CBI Officer”</p>
+        <p className="phone-small">WhatsApp video · {time}</p>
+        <p className="phone-name">“Police Officer”</p>
         <p className="phone-small">+91 98765 43210</p>
         <p className="phone-joined">
           <Asterisk size="1.1em" /> PauseLine joined the call
@@ -37,9 +37,9 @@ export default function PhoneMock({ risk }: { risk: number }) {
           </p>
           <i style={{ width: `${risk}%` }} />
         </div>
-        <p className="bubble caller">Transfer the money to the RBI verification account now.</p>
+        <p className="bubble caller">Send the money now. Tell no one, or you will be arrested.</p>
         <p className="bubble guard">
-          <b>PauseLine:</b> This is a digital arrest scam. Real police never ask for money. Hang up.
+          <b>PauseLine:</b> This is a digital arrest scam. There is no such thing as arrest over a video call in India.
         </p>
         <div className="phone-keys">
           {KEYS.map((k) => (

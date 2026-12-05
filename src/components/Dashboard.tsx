@@ -7,9 +7,9 @@
  */
 import { useEffect, useMemo, useRef, useState, type SubmitEvent } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { analyzeText, verdictFor, type TacticHit, type Verdict } from "@/lib/rules";
+import { analyzeText, scoredText, verdictFor, type TacticHit, type Verdict } from "@/lib/rules";
 import type { Analysis } from "@/lib/api";
-import { DEMO, type Speaker } from "@/lib/demo";
+import { DEMO, DEMO_ID, type Speaker } from "@/lib/demo";
 import Asterisk from "./Asterisk";
 
 type Line = { id: number; speaker: Speaker; text: string };
@@ -54,7 +54,7 @@ export default function Dashboard() {
   const busy = phase === "connecting" || phase === "live";
 
   // ---------- analysis ----------
-  const local = useMemo(() => analyzeText(lines.filter((l) => l.speaker !== "agent").map((l) => l.text).join("\n")), [lines]);
+  const local = useMemo(() => analyzeText(scoredText(lines.map((l) => `${l.speaker}: ${l.text}`))), [lines]);
   const risk = Math.max(local.risk, server?.risk ?? 0);
   const verdict = verdictFor(risk);
   const tactics = useMemo(() => {
@@ -254,13 +254,13 @@ export default function Dashboard() {
     if (phaseRef.current === "connecting" || phaseRef.current === "live") return;
     resetBoard();
     go("live");
-    say("Demo: PauseLine has been merged into a fake-CBI call.");
+    say(`Replaying a real PauseLine call (Vaani ${DEMO_ID}, 5 Dec 2026).`);
     let i = 0;
     const id = setInterval(() => {
       if (i >= DEMO.length) return endCall("Demo finished.");
       const [sp, text] = DEMO[i++];
       addLine(sp, text);
-    }, 2300);
+    }, 2000);
     cleanupRef.current.push(() => clearInterval(id));
   }
 

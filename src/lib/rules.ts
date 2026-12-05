@@ -157,6 +157,25 @@ export function analyzeText(text: string): RuleResult {
 }
 
 /** 70+ is a scam, 35+ is suspicious. */
+// "Affirm intent" (as in Rasa/Dialogflow): a yes right after one of PauseLine's questions, with no negation later in the line.
+const AFFIRM =
+  /^(?:user|scammer):\s*(?:(?:uh+|um+)[\s,]*)?(?:yes|yeah|yep|yup|sure|okay|ok|correct|right|all|everything|sab|haan?|ha+|ji)\b(?!.*\b(?:no|not|nahi|na)\b)/i;
+
+/**
+ * Text to score from "SPEAKER: text" lines: every non-agent line, plus an agent question the
+ * user just answered "yes" to. PauseLine's own warnings never count.
+ * shortcut: one-turn yes/no matching only, upgrade to Gemini-only scoring if it misfires.
+ */
+export function scoredText(lines: string[]): string {
+  const out: string[] = [];
+  lines.forEach((line, i) => {
+    const agent = /^agent:/i.test(line);
+    if (!agent) out.push(line.replace(/^\w+:\s*/, ""));
+    else if (line.trim().endsWith("?") && AFFIRM.test(lines[i + 1] ?? "")) out.push(line.replace(/^agent:\s*/i, ""));
+  });
+  return out.join("\n");
+}
+
 export function verdictFor(risk: number): Verdict {
   if (risk >= 70) return "SCAM";
   if (risk >= 35) return "SUSPICIOUS";

@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import PhoneMock from "./PhoneMock";
 import Asterisk from "./Asterisk";
-import { analyzeText } from "@/lib/rules";
+import { analyzeText, scoredText } from "@/lib/rules";
 import { DEMO } from "@/lib/demo";
 
 /** Polyline with 16px rounded corners, as an SVG path. */
@@ -60,7 +60,7 @@ const MENU = [
   ["Family alert", "#family"],
 ];
 
-const sample = analyzeText(DEMO.filter(([s]) => s !== "agent").map(([, t]) => t).join("\n"));
+const sample = analyzeText(scoredText(DEMO.map(([sp, t]) => `${sp}: ${t}`)));
 
 export default function Hero() {
   const heroRef = useRef<HTMLElement>(null);
@@ -240,7 +240,7 @@ export default function Hero() {
       <div ref={cardsRef} className="cards" aria-label="Key numbers">
         <article className="fcard">
           <p className="t">Scam risk</p>
-          <p className="d">Sample fake-CBI call · guardian mode</p>
+          <p className="d">Real PauseLine call · 5 Dec 2026</p>
           <div className="tiles" aria-hidden="true">
             <span className="bg-cream text-ink">◷</span>
             <span className="bg-maroon">▮▮</span>

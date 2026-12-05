@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { analyzeText, extractIndicators, normalize, verdictFor } from "../src/lib/rules.ts";
+import { analyzeText, extractIndicators, normalize, scoredText, verdictFor } from "../src/lib/rules.ts";
+import { DEMO } from "../src/lib/demo.ts";
 
 const DIGITAL_ARREST =
   "This is officer Sharma from CBI. A parcel in your name was seized with drugs. There is an arrest warrant. " +
@@ -55,4 +56,13 @@ test("worst case: huge noisy input stays fast and bounded", () => {
   const r = analyzeText(big);
   assert.ok(performance.now() - t0 < 500, "under 500 ms");
   assert.ok(r.risk >= 0 && r.risk <= 100);
+});
+
+test("real call: a yes to PauseLine's question counts, its warnings never do", () => {
+  const r = analyzeText(scoredText(DEMO.map(([sp, t]) => `${sp}: ${t}`)));
+  assert.equal(r.verdict, "SCAM");
+  assert.equal(scoredText(["AGENT: Is he asking for an OTP?", "USER: No no"]), "No no");
+  assert.equal(scoredText(["AGENT: Is he asking for an OTP?", "USER: yes but not money"]), "yes but not money");
+  assert.equal(scoredText(["AGENT: Real police never ask for money.", "USER: yes"]), "yes");
+  assert.equal(scoredText(["AGENT: Is he asking for an OTP?", "USER: uh, haan"]), "Is he asking for an OTP?\nuh, haan");
 });

@@ -3,6 +3,7 @@
 /** "Why it works": scroll-lit statement, count-up stats with sources, bronze panel. */
 import { useEffect, useRef, useState } from "react";
 import Asterisk from "./Asterisk";
+import FlowDoodle from "./FlowDoodle";
 
 const STATEMENT =
   "joins a live scam call as a third voice, names the trick out loud, captures the evidence and phones your family, so the scam stops before any money moves.";
@@ -12,36 +13,6 @@ const STATS = [
   { to: 1918, prefix: "₹", suffix: " cr", label: "Lost to digital-arrest scams in 2024", src: "MHA data" },
   { to: 80, prefix: "Up to ", suffix: "%", label: "Recovered when reported within 2 hours", src: "1930 helpline operators" },
   { to: 7, prefix: "", suffix: "", label: "Scam tactics PauseLine flags live", src: "PauseLine rule engine" },
-];
-
-// How and where PauseLine runs. Numbers match the code: 7 TACTICS (rules.ts), ANALYZE_EVERY_MS 15 s (Dashboard).
-const FLOW = [
-  {
-    step: "Where",
-    items: [
-      { k: "Normal phone call", v: "PauseLine calls you. Tap Merge and it joins as a third voice." },
-      { k: "WhatsApp or video call", v: "Put the call on speaker. This browser listens." },
-    ],
-  },
-  {
-    step: "Listens",
-    items: [{ k: "Vaani Voice AI", v: "Live captions of every word the caller and you say." }],
-  },
-  {
-    step: "Spots the trick",
-    items: [
-      { k: "Rule engine", v: "Checks 7 scam tactics on every line, instantly." },
-      { k: "Gemini", v: "Reads the whole call every 15 s for a second opinion." },
-    ],
-  },
-  {
-    step: "Acts",
-    items: [
-      { k: "Warns out loud", v: "“This is a digital arrest scam. Hang up.”" },
-      { k: "Live board", v: "Risk score, tactics, UPI IDs and numbers." },
-      { k: "Family + complaint", v: "Alerts family, drafts the 1930 report." },
-    ],
-  },
 ];
 
 export default function About() {
@@ -132,23 +103,7 @@ export default function About() {
         <h3 className="mt-3 text-3xl tracking-[-0.04em] sm:text-5xl">
           One scam call, <span className="text-[#b9aaa2]">four steps.</span>
         </h3>
-        <ol className="flow mt-10">
-          {FLOW.map((f, i) => (
-            <li key={f.step} className="border border-cream/15 bg-card p-5">
-              <p className="flex items-center gap-2 font-mono text-sm text-pulse">
-                <Asterisk size="0.9em" /> 0{i + 1} · {f.step.toUpperCase()}
-              </p>
-              <ul className="mt-4 grid gap-4">
-                {f.items.map((it) => (
-                  <li key={it.k}>
-                    <p className="text-lg font-medium">{it.k}</p>
-                    <p className="mt-1 text-base leading-snug text-[#b9aaa2]">{it.v}</p>
-                  </li>
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ol>
+        <FlowDoodle />
       </div>
 
       <div ref={statsRef} className="mx-auto mt-28 grid max-w-6xl divide-cream/45 sm:grid-cols-3 sm:divide-x max-sm:divide-y">

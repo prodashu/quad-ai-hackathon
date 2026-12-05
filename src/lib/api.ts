@@ -2,7 +2,7 @@
  * PauseLine API handlers on standard Request/Response, so route files stay one line
  * and tests can inject fake Vaani, Gemini and fetch.
  */
-import { analyzeText, verdictFor, TACTICS, type RuleResult, type TacticHit } from "./rules.ts";
+import { analyzeText, scoredText, verdictFor, TACTICS, type RuleResult, type TacticHit } from "./rules.ts";
 import { CAPTION_HOSTS, HttpError, type VaaniClient } from "./vaani.ts";
 import type { AiAnalysis, GeminiAnalyst } from "./gemini.ts";
 
@@ -202,7 +202,7 @@ export function createApi({ vaani, gemini, fetchImpl = fetch, now = () => Date.n
       if (typeof transcript !== "string" || !transcript.trim()) return json({ error: "transcript must be a non-empty string." }, 400);
       if (transcript.length > MAX_TRANSCRIPT) return json({ error: `transcript is limited to ${MAX_TRANSCRIPT} characters.` }, 413);
       // Score only what callers said: PauseLine's own warnings must not raise the risk.
-      const rules = analyzeText(transcript.split("\n").filter((l) => !/^agent:/i.test(l)).join("\n"));
+      const rules = analyzeText(scoredText(transcript.split("\n")));
       let ai: AiAnalysis | null = null;
       let warning: string | undefined;
       if (gemini.enabled && now() >= geminiPausedUntil && geminiGate("gemini")) {
