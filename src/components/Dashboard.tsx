@@ -18,6 +18,15 @@ type Phase = "idle" | "connecting" | "live" | "ended";
 
 const ANALYZE_EVERY_MS = 15_000; // Gemini free tier: few calls per call
 const PHONE_RE = /^(\+?91)?0?[6-9]\d{9}$/;
+// Panic button memory, this device only: the owner's one-tap token or the number typed once.
+export const ME_KEY = "pauseline-me";
+const savedMe = (): { guard?: string; phone?: string } => {
+  try {
+    return JSON.parse(localStorage.getItem(ME_KEY) ?? "{}") ?? {};
+  } catch {
+    return {};
+  }
+};
 const EXIT_LINE = "Say: “I will visit my nearest police station in person. Goodbye.” Then hang up. You are not under arrest.";
 
 
@@ -211,7 +220,13 @@ export default function Dashboard() {
   // The hero's "Watch demo" buttons and number form start calls here.
   useEffect(() => {
     const onDemo = () => startDemo();
-    const onJoin = (e: Event) => startPhone(String((e as CustomEvent).detail ?? ""));
+    // Empty detail = the hero's panic button: use what this device remembers.
+    const onJoin = (e: Event) => {
+      const raw = String((e as CustomEvent).detail ?? "");
+      const me = savedMe();
+      if (raw || !(me.guard || me.phone)) return void startPhone(raw);
+      void startPhone(me.phone ?? "", me.guard);
+    };
     addEventListener("pauseline:demo", onDemo);
     // One-tap link (home-screen icon or iPhone Back Tap): PauseLine calls the owner straight away.
     const guard = /(?:^#|&)guard=([\w-]{24,128})/.exec(location.hash)?.[1];
@@ -246,6 +261,12 @@ export default function Dashboard() {
       });
       const s = await res.json();
       if (!res.ok) throw new Error(s.error || "Could not place the call");
+      try {
+        localStorage.setItem(ME_KEY, JSON.stringify(guard ? { guard } : { phone }));
+        dispatchEvent(new Event("pauseline:saved"));
+      } catch {
+        /* private mode: the panic button just asks for the number again */
+      }
       const es = new EventSource(`/api/session/phone/${encodeURIComponent(s.callId)}/captions`);
       const onEvent = (ev: MessageEvent) => {
         try {

@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import PhoneMock from "./PhoneMock";
 import Logo from "./Logo";
 import Asterisk from "./Asterisk";
+import { ME_KEY } from "./Dashboard";
 import { analyzeText, scoredText } from "@/lib/rules";
 import { DEMO } from "@/lib/demo";
 
@@ -118,6 +119,31 @@ export default function Hero() {
     };
   }, []);
 
+  // Panic button: one tap once this phone has been used before (number or one-tap link remembered).
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    const read = () => {
+      try {
+        setSaved(Boolean(localStorage.getItem(ME_KEY)));
+      } catch {
+        setSaved(false);
+      }
+    };
+    read();
+    addEventListener("pauseline:saved", read);
+    return () => removeEventListener("pauseline:saved", read);
+  }, []);
+  const panic = () => {
+    window.dispatchEvent(new CustomEvent("pauseline:join", { detail: "" }));
+    document.getElementById("guardian")?.scrollIntoView();
+  };
+  const forget = () => {
+    try {
+      localStorage.removeItem(ME_KEY);
+    } catch {}
+    setSaved(false);
+  };
+
   const demo = () => {
     window.dispatchEvent(new Event("pauseline:demo"));
     document.getElementById("board")?.scrollIntoView();
@@ -209,6 +235,22 @@ export default function Hero() {
           <span className="ln">{words("Before You Pay")}</span>
         </h1>
         <p className="sub">An AI guardian that joins a live “police” or “CBI” call, warns you out loud and phones your family before any money moves.</p>
+        {saved ? (
+          <div className="joinform">
+            <button type="button" onClick={panic} className="sq sq-maroon sq-cta">
+              🚨 Panic: guard this call
+            </button>
+            <button type="button" onClick={demo} className="sq sq-white sq-cta">
+              Watch it stop a scam
+            </button>
+            <p className="basis-full text-center font-mono text-sm text-muted">
+              On a call you don’t trust? Tap Panic, answer PauseLine, tap Merge.{" "}
+              <button type="button" onClick={forget} className="underline underline-offset-4">
+                Use a different number
+              </button>
+            </p>
+          </div>
+        ) : (
         <form onSubmit={join} noValidate className="joinform">
           <label className="joinbox">
             <span className="sr-only">Your mobile number</span>
@@ -216,12 +258,14 @@ export default function Hero() {
             <input id="hero-phone" name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={14} placeholder="Your 10-digit mobile" required />
           </label>
           <button type="submit" className="sq sq-maroon sq-cta">
-            <Asterisk size="1em" /> PauseLine, join my call
+            🚨 Panic: join my call
           </button>
           <button type="button" onClick={demo} className="sq sq-white sq-cta">
             Watch it stop a scam
           </button>
+          <p className="basis-full text-center font-mono text-sm text-muted">Remembered on this phone: next time it is one tap.</p>
         </form>
+        )}
       </div>
 
       <div className="hand">
