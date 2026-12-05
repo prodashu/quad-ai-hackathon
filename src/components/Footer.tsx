@@ -1,7 +1,8 @@
 /** Footer: oxblood panel rising out of the beige board (mirrors the bronze panel), help links, giant wordmark. */
 import Asterisk from "./Asterisk";
+import Logo, { GeminiMark } from "./Logo";
 
-const COLS: { title: string; links: [string, string][] }[] = [
+const COLS: { title: string; links: [string, string, ("gemini" | "vaani")?][] }[] = [
   {
     title: "On this page",
     links: [
@@ -22,8 +23,8 @@ const COLS: { title: string; links: [string, string][] }[] = [
   {
     title: "Built with",
     links: [
-      ["Gemini", "https://ai.google.dev/"],
-      ["Vaani Voice AI", "https://vaanivoice.ai/"],
+      ["Gemini", "https://ai.google.dev/", "gemini"],
+      ["Vaani Voice AI", "https://vaanivoice.ai/", "vaani"],
       ["Google Cloud Run", "https://cloud.google.com/run"],
     ],
   },
@@ -34,7 +35,10 @@ export default function Footer() {
     <footer className="bg-beige">
       <div className="overflow-hidden rounded-t-[1.6rem] bg-oxblood px-4 pt-16 text-cream sm:px-8">
         <div className="mx-auto max-w-7xl">
-          <p className="max-w-4xl text-3xl leading-[1.05] tracking-[-0.04em] sm:text-5xl">
+          <p className="flex items-center gap-3 text-3xl font-medium tracking-[-0.04em]">
+            <Logo size="2.6rem" /> pauseline.
+          </p>
+          <p className="mt-10 max-w-4xl text-3xl leading-[1.05] tracking-[-0.04em] sm:text-5xl">
             Real police never arrest anyone over a video call. <span className="text-[#b9aaa2]">They never ask for money or secrecy.</span>
           </p>
 
@@ -45,13 +49,16 @@ export default function Footer() {
                   <Asterisk size="0.9em" /> {c.title.toUpperCase()}
                 </p>
                 <ul className="mt-4 grid gap-2 text-lg">
-                  {c.links.map(([label, href]) => (
+                  {c.links.map(([label, href, mark]) => (
                     <li key={label}>
                       <a
                         href={href}
                         {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                        className="underline-offset-4 hover:text-orange hover:underline"
+                        className="inline-flex items-center gap-2 underline-offset-4 hover:text-orange hover:underline"
                       >
+                        {mark === "gemini" && <GeminiMark size="1.1em" />}
+                        {/* eslint-disable-next-line @next/next/no-img-element -- remote partner logo */}
+                        {mark === "vaani" && <img src="https://www.vaani.dev/vaani/vaani-ai-logo.png" alt="" className="h-[1.1em] w-[1.1em]" />}
                         {label}
                         {href.startsWith("http") ? " ↗" : ""}
                       </a>
@@ -67,7 +74,7 @@ export default function Footer() {
             <p className="flex items-center gap-2">
               Built for PromptWars ×
               {/* eslint-disable-next-line @next/next/no-img-element -- remote logo, no next/image loader config */}
-              <img src="https://www.quadcse.com/logos/quad-ai-logo-white.webp" alt="Quad AI" className="h-5 w-auto" />
+              <img src="https://www.quadcse.com/logos/quad-ai-logo-white.webp" alt="Quad AI" className="h-4 w-auto" />
             </p>
           </div>
         </div>

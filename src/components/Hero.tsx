@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import PhoneMock from "./PhoneMock";
+import Logo from "./Logo";
 import Asterisk from "./Asterisk";
 import { analyzeText, scoredText } from "@/lib/rules";
 import { DEMO } from "@/lib/demo";
@@ -169,7 +170,7 @@ export default function Hero() {
       <nav className="navbar" aria-label="Main">
         <div className="brandbar">
           <span className="brandtile">
-            <Asterisk size={u(1.5)} color="#fff" />
+            <Logo size="100%" />
           </span>
           <span className="wordmark">pauseline.</span>
           <button type="button" className="menubtn" aria-expanded={menu} aria-controls="menu" aria-label="Menu" onClick={() => setMenu(!menu)}>

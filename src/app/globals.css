@@ -141,8 +141,7 @@ body {
   display: grid;
   place-items: center;
   border-radius: calc(0.6 * var(--u));
-  background: #1b1613;
-  color: #fff;
+  overflow: hidden;
 }
 .wordmark {
   font-size: calc(1.75 * var(--u));
@@ -299,8 +298,10 @@ body {
   font-weight: 500;
 }
 /* Quad AI ships only a white logo; brightness(0) turns it ink on the beige hero. */
+/* Sized so the wordmark's letters match the 1.65u label beside it. */
 .quadlogo {
-  height: calc(2 * var(--u));
+  height: calc(1.45 * var(--u));
+  transform: translateY(calc(0.08 * var(--u)));
   width: auto;
   filter: brightness(0);
 }

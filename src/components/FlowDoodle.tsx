@@ -2,6 +2,9 @@
  * "How and where it works" as four hand-drawn doodles with short notes instead of paragraphs.
  * Numbers match the code: 7 TACTICS (rules.ts), ANALYZE_EVERY_MS 15 s (Dashboard.tsx).
  */
+import Logo, { GeminiMark } from "./Logo";
+
+const VAANI_LOGO = "https://www.vaani.dev/vaani/vaani-ai-logo.png";
 const CREAM = "#efe6d8";
 const PULSE = "#b98a55";
 const ORANGE = "#f26a2c";
@@ -22,6 +25,7 @@ function Note({ x, y, children, color = CREAM, size = 19, rotate = 0 }: { x: num
 const STAGES = [
   {
     title: "Where",
+    by: { logos: ["vaani"], text: "Vaani telephony + WebRTC" },
     label: "Works on a normal phone call (tap Merge) and on WhatsApp or video calls (speaker on, browser listens).",
     art: (
       <>
@@ -46,6 +50,7 @@ const STAGES = [
   },
   {
     title: "Listens",
+    by: { logos: ["vaani"], text: "Vaani Voice AI" },
     label: "Vaani Voice AI hears every word and turns it into live captions.",
     art: (
       <>
@@ -63,6 +68,7 @@ const STAGES = [
   },
   {
     title: "Spots the trick",
+    by: { logos: ["pauseline", "gemini"], text: "PauseLine + Gemini" },
     label: "Checks 7 scam tactics on every line instantly; Gemini double-checks the whole call every 15 seconds.",
     art: (
       <>
@@ -83,6 +89,7 @@ const STAGES = [
   },
   {
     title: "Acts",
+    by: { logos: ["pauseline"], text: "PauseLine voice" },
     label: "Warns out loud to hang up, alerts family and drafts the 1930 complaint.",
     art: (
       <>
@@ -122,6 +129,19 @@ export default function FlowDoodle() {
           <li key={s.title} className="border border-dashed border-cream/25 p-4">
             <p className="font-hand text-3xl text-pulse">
               {i + 1}. {s.title}
+            </p>
+            <p className="mt-1 flex items-center gap-2 font-mono text-xs text-cream/70">
+              {s.by.logos.map((l) =>
+                l === "vaani" ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- remote partner logo
+                  <img key={l} src={VAANI_LOGO} alt="" className="h-4 w-4" />
+                ) : l === "gemini" ? (
+                  <GeminiMark key={l} size="1rem" />
+                ) : (
+                  <Logo key={l} size="1rem" />
+                ),
+              )}
+              {s.by.text}
             </p>
             <svg viewBox="0 0 244 236" className="mt-2 w-full" role="img" aria-label={s.label}>
               {s.art}

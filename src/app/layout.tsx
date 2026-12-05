@@ -7,9 +7,17 @@ const sans = Inter_Tight({ variable: "--font-inter-tight", subsets: ["latin"], w
 const hand = Caveat({ variable: "--font-caveat", subsets: ["latin"], weight: ["500", "700"] });
 const mono = JetBrains_Mono({ variable: "--font-jetbrains-mono", subsets: ["latin"], weight: ["400", "500"] });
 
+const description =
+  "PauseLine is an AI voice guardian that joins a live digital-arrest scam call, warns you out loud and alerts your family before any money moves.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL("https://pauseline-687882963065.asia-south1.run.app"),
   title: "PauseLine: stop digital-arrest scams live",
-  description: "PauseLine is an AI voice guardian that joins a live scam call, warns you out loud and alerts your family before any money moves.",
+  description,
+  applicationName: "PauseLine",
+  keywords: ["digital arrest scam", "scam call", "fraud", "India", "1930", "AI voice guardian", "Gemini", "Vaani Voice AI"],
+  openGraph: { type: "website", siteName: "PauseLine", title: "PauseLine: stop scam calls before you pay", description, locale: "en_IN", url: "/" },
+  twitter: { card: "summary_large_image", title: "PauseLine: stop scam calls before you pay", description },
 };
 
 export const viewport: Viewport = { themeColor: "#e4e0d1" };
