@@ -21,10 +21,16 @@ export type WebSession = { token: string; url: string; room: string; captionsUrl
 export type Persona = { systemPrompt?: string; greeting?: string };
 export type PhoneCall = Persona & { phone: string; name: string };
 
+export type CallState = { ended: boolean; status: string };
+
 export type VaaniClient = {
   startWebSession(p?: Persona): Promise<WebSession>;
   callPhone(p: PhoneCall): Promise<{ callId: string; captionsUrl: string }>;
+  callStatus(callId: string): Promise<CallState | null>;
 };
+
+// Vaani call_status values that mean the call is over ("Completed", "Call Rejected", no answer, busy...).
+const FINAL = /complete|reject|declin|fail|busy|no.?answer|not.?answer|not.?connect|missed|cancel|ended|error|voicemail|unreachable/i;
 
 /** Per-call persona override (Vaani merges it over the saved agent). */
 function modifyAgent(systemPrompt?: string, greeting?: string) {
@@ -64,6 +70,20 @@ export function createVaaniClient(opts: { apiKey: string; agentId: string; fetch
       const body = { agent_id: agentId, medium: "telephony", contact_number: phone, name, ...modifyAgent(systemPrompt, greeting) };
       const d = await post("/api/trigger-call/", body);
       return { callId: d.output?.call_id, captionsUrl: d.live_captions_url };
+    },
+
+    /** Where a phone call stands; null until Vaani lists it. The caption stream does not always say when a call ends. */
+    async callStatus(callId) {
+      const res = await fetchImpl(`${BASE}/api/call-history?call_id=${encodeURIComponent(callId)}&limit=1`, {
+        headers: { "X-API-Key": apiKey },
+        signal: AbortSignal.timeout(8_000),
+      });
+      if (!res.ok) throw new HttpError(`Vaani status failed (${res.status})`, 502);
+      const d = await res.json().catch(() => ({}));
+      const c = Array.isArray(d.data) ? d.data.find((x: { call_id?: string }) => x?.call_id === callId) : null;
+      if (!c) return null;
+      const status = String(c.call_status || c.sub_status || "");
+      return { ended: FINAL.test(status) || (!status && Boolean(c.End_time)), status };
     },
   };
 }

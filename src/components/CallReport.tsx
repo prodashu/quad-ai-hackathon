@@ -203,7 +203,7 @@ export default function CallReport({ id }: { id: number }) {
             <Tag dark>/Call report/</Tag>
             <h1 className={`sec-title mt-4 leading-[1] tracking-[-0.05em] ${verdict === "SCAM" ? "text-orange" : ""}`}>{HEADLINE[verdict]}</h1>
             <p className="mt-4 font-mono text-sm text-card-muted">
-              {when(call.id)} · {call.caller || "caller number not typed"} · {call.lines.length} {call.lines.length === 1 ? "line" : "lines"}
+              {when(call.id)} · {call.caller || "caller number not typed"} · {call.callId ? `call …${call.callId.slice(-8)}` : "on this device"} · {call.lines.length} {call.lines.length === 1 ? "line" : "lines"}
             </p>
             <p className="mt-6 max-w-xl text-xl leading-snug">
               {call.server?.summary ||

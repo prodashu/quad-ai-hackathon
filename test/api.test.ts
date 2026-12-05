@@ -22,6 +22,9 @@ function fakeVaani() {
       calls.push(p);
       return { callId: "call-1", captionsUrl: "https://api.vaanivoice.ai/captions/call-1" };
     },
+    async callStatus() {
+      return null;
+    },
   };
   return { vaani, calls };
 }
@@ -140,6 +143,22 @@ test("caption proxy streams only known calls from allow-listed hosts", async () 
   assert.equal(res.headers.get("content-type"), "text/event-stream");
   assert.match(await res.text(), /transcript/);
   assert.deepEqual(seen, ["https://api.vaanivoice.ai/captions/call-1"]);
+});
+
+test("call status: only our own calls, ended once Vaani says so, cached for a few seconds", async () => {
+  let asked = 0;
+  let state: { ended: boolean; status: string } | null = null;
+  const vaani: VaaniClient = { ...fakeVaani().vaani, callStatus: async () => (asked++, state) };
+  let t = 1_000;
+  const api = createApi({ vaani, gemini: gemini(), now: () => t });
+  assert.equal((await api.callStatus("call-1")).status, 404); // not started here
+  await api.phoneSession(post("/p", { phone: "9876543210" }));
+  assert.deepEqual(await (await api.callStatus("call-1")).json(), { ended: false, status: "" }); // Vaani has not listed it yet
+  state = { ended: true, status: "Call Rejected" };
+  assert.deepEqual(await (await api.callStatus("call-1")).json(), { ended: false, status: "" }); // cached
+  t += 5_000;
+  assert.deepEqual(await (await api.callStatus("call-1")).json(), { ended: true, status: "Call Rejected" });
+  assert.equal(asked, 2);
 });
 
 test("caption proxy refuses a forged upstream host (SSRF guard)", async () => {

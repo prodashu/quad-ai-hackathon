@@ -4,7 +4,7 @@
  */
 import { createHash, timingSafeEqual } from "node:crypto";
 import { analyzeText, scoredText, verdictFor, TACTICS, type RuleResult, type TacticHit } from "./rules.ts";
-import { CAPTION_HOSTS, HttpError, type VaaniClient } from "./vaani.ts";
+import { CAPTION_HOSTS, HttpError, type CallState, type VaaniClient } from "./vaani.ts";
 import type { AiAnalysis, GeminiAnalyst } from "./gemini.ts";
 import { fenceTranscript, groundAnalysis, looksLikeInjection } from "./aiguard.ts";
 
@@ -12,6 +12,7 @@ const MAX_TRANSCRIPT = 20_000;
 const MAX_BODY = 64_000;
 const CAPTION_TTL_MS = 30 * 60_000;
 const MAX_TRACKED = 500;
+const STATUS_CACHE_MS = 4_000; // two tabs polling one call still ask Vaani at most every 4 s
 
 /** Normalise an Indian mobile number to E.164, or return null. */
 export function toIndianE164(input: unknown): string | null {
@@ -166,7 +167,7 @@ export function createApi({ vaani, gemini, family: members = [], owner, fetchImp
   const noVoice = () => json({ error: "Voice calls are not configured on this server." }, 503);
 
   /** callId -> caption URL. Caption URLs stay server-side; the browser gets a same-origin proxy. */
-  const captionUrls = new Map<string, { url: string; expires: number }>();
+  const captionUrls = new Map<string, { url: string; expires: number; checked?: number; state?: CallState | null }>();
   const rememberCaptions = (callId: string, url: string) => {
     if (!callId || !url) return;
     for (const [id, v] of captionUrls) if (v.expires < now()) captionUrls.delete(id);
@@ -210,6 +211,22 @@ export function createApi({ vaani, gemini, family: members = [], owner, fetchImp
       } catch (err) {
         return fail(err);
       }
+    },
+
+    /** Has this phone call ended on Vaani's side (hung up, declined, not answered)? The board polls it every few seconds. */
+    async callStatus(callId: string) {
+      if (!vaani) return noVoice();
+      const entry = captionUrls.get(callId);
+      if (!entry || entry.expires < now()) return json({ error: "Unknown or expired call." }, 404);
+      if (!entry.checked || now() - entry.checked >= STATUS_CACHE_MS) {
+        try {
+          entry.state = await vaani.callStatus(callId);
+          entry.checked = now();
+        } catch {
+          return json({ error: "Call status unavailable." }, 502);
+        }
+      }
+      return json(entry.state ?? { ended: false, status: "" });
     },
 
     /** Same-origin Server-Sent Events proxy for a phone call's live captions. */

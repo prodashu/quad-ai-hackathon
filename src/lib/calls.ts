@@ -14,6 +14,8 @@ export type SavedCall = {
   server: Analysis | null;
   risk: number;
   tactics: string[];
+  callId?: string; // Vaani phone call id; none for "listen on this device"
+  outcome?: string; // Vaani's final status, e.g. "Completed", "Call Rejected"
 };
 
 export const readCalls = (): SavedCall[] => {
@@ -26,6 +28,14 @@ export const readCalls = (): SavedCall[] => {
 };
 
 export const when = (t: number) => new Date(t).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+
+/** Board message for Vaani's final call status. */
+export const endMessage = (status: string) =>
+  /reject|declin/i.test(status)
+    ? "You declined PauseLine's call. Tap the button to try again."
+    : /no.?answer|not.?answer|missed|busy|unreachable|not.?connect|fail|error/i.test(status)
+      ? `The call did not connect (${status}). Tap the button to try again.`
+      : "Call ended.";
 
 export const who = (s: Speaker) => (s === "agent" ? "PauseLine" : s === "scammer" ? "Caller" : "On the call");
 

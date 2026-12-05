@@ -12,7 +12,7 @@ import type { Analysis } from "@/lib/api";
 import { DEMO, DEMO_ID, type Speaker } from "@/lib/demo";
 import { reportPdf } from "@/lib/report";
 import Asterisk from "./Asterisk";
-import { CALLS_KEY, MAX_CALLS, readCalls, when, who, type SavedCall } from "@/lib/calls";
+import { CALLS_KEY, MAX_CALLS, endMessage, readCalls, when, who, type SavedCall } from "@/lib/calls";
 
 type Line = { id: number; speaker: Speaker; text: string };
 type Phase = "idle" | "connecting" | "live" | "ended";
@@ -44,6 +44,7 @@ const input =
 
 const BOARD_KEY = "pauseline-board";
 const RESUME_MS = 30 * 60_000; // the server keeps a call's caption URL for 30 min
+const STATUS_EVERY_MS = 5_000; // how often a phone call asks Vaani whether it has ended
 type Board = { at: number; id?: number; phase: "live" | "ended"; callId?: string; guard?: string; told: boolean; caller: string; lines: { speaker: Speaker; text: string }[]; server: Analysis | null };
 
 type Past = Board & SavedCall;
@@ -62,6 +63,8 @@ export default function Dashboard() {
   const [members, setMembers] = useState<{ id: number; name: string; last4: string }[]>([]);
   const [saved, setSaved] = useState<SavedCall[]>([]); // call history on this phone
   const [callKey, setCallKey] = useState(0); // start time of the call on the board; 0 = demo, not kept
+  const [callId, setCallId] = useState(""); // Vaani phone call id of the call on the board
+  const [outcome, setOutcome] = useState(""); // Vaani final status, e.g. "Call Rejected"
 
   // Mutable call resources live in refs so event callbacks never read stale state.
   const phaseRef = useRef<Phase>("idle");
@@ -213,7 +216,9 @@ export default function Dashboard() {
     linesRef.current = [];
     setLines([]);
     setServer(null);
-    setCallKey(Date.now());
+    setCallKey(Date.now()); // every new attempt is its own history entry
+    setCallId("");
+    setOutcome("");
     setSaved(readCalls()); // now includes the call that just ended
   }
 
@@ -221,7 +226,7 @@ export default function Dashboard() {
     if (phaseRef.current !== "connecting" && phaseRef.current !== "live") return;
     stopResources();
     go("ended");
-    say(`${message} Final analysis below.`);
+    say(linesRef.current.length ? `${message} Final analysis below.` : message);
     scheduleAnalyze(true);
   }
 
@@ -272,6 +277,11 @@ export default function Dashboard() {
     try {
       if (!lines.length) {
         if (phase !== "idle") localStorage.removeItem(BOARD_KEY); // a new call replaces the saved one
+        // A call that never connected still goes in the history, with Vaani's reason.
+        if (callKey && outcome) {
+          const tried: SavedCall = { id: callKey, caller, told: false, lines: [], server: null, risk: 0, tactics: [], callId: callId || undefined, outcome };
+          localStorage.setItem(CALLS_KEY, JSON.stringify([tried, ...readCalls().filter((c) => c.id !== callKey)].sort((a, b) => b.id - a.id).slice(0, MAX_CALLS)));
+        }
         return;
       }
       const board: Board = {
@@ -287,14 +297,14 @@ export default function Dashboard() {
       };
       localStorage.setItem(BOARD_KEY, JSON.stringify(board));
       if (callKey) {
-        const entry: Past = { ...board, id: callKey, callId: undefined, guard: undefined, risk, tactics: tactics.map((t) => t.label) };
+        const entry: Past = { ...board, id: callKey, guard: undefined, risk, tactics: tactics.map((t) => t.label), outcome: outcome || undefined };
         const all = [entry, ...readCalls().filter((c) => c.id !== callKey)].sort((a, b) => b.id - a.id);
         localStorage.setItem(CALLS_KEY, JSON.stringify(all.slice(0, MAX_CALLS)));
       }
     } catch {
       /* private mode or full storage: the board still works, it just is not saved */
     }
-  }, [lines, server, caller, phase, guard, callKey, risk, tactics]);
+  }, [lines, server, caller, phase, guard, callKey, risk, tactics, callId, outcome]);
   // Saved family (owner's Vaani-verified contacts): the server sends names and last 4 digits only.
   useEffect(() => {
     fetch("/api/family")
@@ -332,6 +342,7 @@ export default function Dashboard() {
   /** guard: the owner's secret one-tap token (#guard=…); the server then calls the owner's saved number. */
   function attachCaptions(callId: string) {
     callIdRef.current = callId;
+    setCallId(callId);
     const es = new EventSource(`/api/session/phone/${encodeURIComponent(callId)}/captions`);
     const onEvent = (ev: MessageEvent) => {
       try {
@@ -342,7 +353,29 @@ export default function Dashboard() {
     };
     for (const name of ["transcript", "call_ended", "call_end", "message"]) es.addEventListener(name, onEvent);
     es.onerror = () => endCall("Call ended.");
-    cleanupRef.current.push(() => es.close());
+    // The caption stream does not always close when a call ends (hung up, declined, not answered), so ask Vaani too.
+    let stopped = false; // a late answer must never end the next call
+    const check = async () => {
+      try {
+        const r = await fetch(`/api/session/phone/${encodeURIComponent(callId)}/status`);
+        const s = r.ok ? ((await r.json()) as { ended?: boolean; status?: string }) : null;
+        if (stopped) return;
+        if (r.status === 404) return endCall("Call ended.");
+        if (s?.ended) {
+          setOutcome(s.status ?? "");
+          endCall(endMessage(s.status ?? ""));
+        }
+      } catch {
+        /* offline for a moment: the next tick tries again */
+      }
+    };
+    const poll = setInterval(check, STATUS_EVERY_MS);
+    void check(); // at once, so a page reopened after the call ended updates immediately
+    cleanupRef.current.push(() => {
+      stopped = true;
+      clearInterval(poll);
+      es.close();
+    });
   }
 
   async function startPhone(raw: string, guard?: string) {
@@ -477,7 +510,7 @@ export default function Dashboard() {
 
   const v = VERDICT_UI[verdict];
   const history: SavedCall[] = [
-    ...(callKey && lines.length ? [{ id: callKey, told: false, caller, lines, server, risk, tactics: tactics.map((t) => t.label) }] : []),
+    ...(callKey && (lines.length || outcome) ? [{ id: callKey, told: false, caller, lines, server, risk, tactics: tactics.map((t) => t.label), callId: callId || undefined, outcome }] : []),
     ...saved.filter((c) => c.id !== callKey),
   ];
 
@@ -858,19 +891,25 @@ export default function Dashboard() {
                 const cv = verdictFor(c.risk);
                 return (
                   <li key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-chip-line pt-3">
-                    <span className={`min-w-44 shrink-0 px-3 py-1 text-center font-mono text-sm ${VERDICT_UI[cv].tone}`}>
-                      {cv === "LOW" ? "LOW RISK" : cv} · {c.risk}%
-                    </span>
+                    {c.lines.length ? (
+                      <span className={`min-w-44 shrink-0 px-3 py-1 text-center font-mono text-sm ${VERDICT_UI[cv].tone}`}>
+                        {cv === "LOW" ? "LOW RISK" : cv} · {c.risk}%
+                      </span>
+                    ) : (
+                      <span className="min-w-44 shrink-0 border border-dashed border-taupe px-3 py-1 text-center font-mono text-sm text-muted">NOT CONNECTED</span>
+                    )}
                     <div className="min-w-0 flex-1">
                       <p className="text-lg font-medium">
-                        {c.caller || "Caller number not typed"} <span className="font-mono text-sm text-muted">· {when(c.id)} · {c.lines.length} {c.lines.length === 1 ? "line" : "lines"}</span>
+                        {c.caller || "Caller number not typed"} <span className="font-mono text-sm text-muted">· {when(c.id)} · {c.callId ? `call …${c.callId.slice(-8)}` : "on this device"} · {c.lines.length} {c.lines.length === 1 ? "line" : "lines"}</span>
                       </p>
-                      <p className="text-muted">{c.tactics.slice(0, 3).join(", ") || "No scam signs"}</p>
+                      <p className="text-muted">{c.lines.length ? c.tactics.slice(0, 3).join(", ") || "No scam signs" : c.outcome || "No words heard"}</p>
                     </div>
                     {c.id === callKey && phase === "live" && <span className="font-mono text-sm text-maroon">Live now</span>}
-                    <a href={`/call/${c.id}`} target="_blank" rel="noopener noreferrer" className="sq sq-white min-h-11 border border-ink px-4 py-2">
-                      Open report ↗
-                    </a>
+                    {c.lines.length > 0 && (
+                      <a href={`/call/${c.id}`} target="_blank" rel="noopener noreferrer" className="sq sq-white min-h-11 border border-ink px-4 py-2">
+                        Open report ↗
+                      </a>
+                    )}
                   </li>
                 );
               })}
