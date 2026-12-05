@@ -348,9 +348,108 @@ body {
   transform: translate3d(calc(var(--px) * 1.6 * var(--u)), calc(var(--py) * 0.8 * var(--u)), 0) rotateX(calc(var(--py) * -7deg))
     rotateZ(calc(var(--px) * 2.2deg));
 }
-.hand canvas {
-  width: 100%;
+/* Hero phone mockup: sized in --u through em; tilts with the pointer. */
+.hand {
+  perspective: calc(120 * var(--u));
+}
+.phone {
+  font-size: var(--u);
+  position: absolute;
+  left: 50%;
+  top: 8em;
+  width: 24em;
+  height: 46em;
+  padding: 0.7em;
+  border-radius: 3.4em;
+  background: linear-gradient(145deg, #3a2a24, #120d0b);
+  box-shadow:
+    inset 0 0 0 0.15em #4a3a33,
+    0 3em 5em rgba(27, 22, 19, 0.35),
+    0.8em 0 2.6em rgba(242, 106, 44, 0.45);
+  transform: translateX(-50%) rotateY(calc(var(--px) * 16deg)) rotateZ(-3deg);
+}
+.phone-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9em;
   height: 100%;
+  overflow: hidden;
+  padding: 1.4em 1.6em;
+  border-radius: 2.8em;
+  background: linear-gradient(180deg, #3a1d1c, #1b1613 70%);
+  color: var(--color-cream);
+  text-align: center;
+}
+.phone-status {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 1.1em;
+  opacity: 0.75;
+}
+.phone-small {
+  font-size: 1.25em;
+  color: #b9aaa2;
+}
+.phone-name {
+  margin: -0.2em 0;
+  font-size: 2.6em;
+  letter-spacing: -0.04em;
+}
+.phone-joined {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  padding: 0.6em;
+  background: var(--color-maroon);
+  font-size: 1.25em;
+  font-weight: 500;
+}
+.phone-risk {
+  font-family: var(--font-mono);
+  font-size: 1.15em;
+  text-align: left;
+}
+.phone-risk b {
+  font-size: 1.8em;
+  font-weight: 500;
+  color: var(--color-orange);
+}
+.phone-risk i {
+  display: block;
+  height: 0.35em;
+  margin-top: 0.4em;
+  background: var(--color-orange);
+}
+.bubble {
+  padding: 0.8em 1em;
+  font-size: 1.25em;
+  line-height: 1.3;
+  text-align: left;
+}
+.bubble.caller {
+  margin-right: 2em;
+  background: rgba(239, 230, 216, 0.1);
+}
+.bubble.guard {
+  margin-left: 2em;
+  background: var(--color-cream);
+  color: var(--color-ink);
+}
+.phone-keys {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5em;
+  margin-top: auto;
+  font-size: 1.05em;
+}
+.phone-keys span {
+  padding: 0.9em 0;
+  background: rgba(239, 230, 216, 0.1);
+}
+.phone-keys .end {
+  background: #c0392b;
 }
 
 /* Info + cards */
@@ -534,6 +633,10 @@ body {
     margin-top: calc(1 * var(--u));
     width: calc(34 * var(--u));
     height: calc(45 * var(--u));
+  }
+  .phone {
+    top: 0;
+    height: 44em;
   }
   .info {
     width: auto;

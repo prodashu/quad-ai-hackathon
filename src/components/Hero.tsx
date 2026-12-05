@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * Landing hero: circuit wires, chips, the 3D hand and two live cards. One rAF loop smooths
+ * Landing hero: circuit wires, chips, a phone mid-scam-call and two live cards. One rAF loop smooths
  * the pointer (or an idle drift) and writes --px/--py, which every layer reads in CSS.
  */
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
-import HandCanvas from "./HandCanvas";
+import PhoneMock from "./PhoneMock";
 import Asterisk from "./Asterisk";
 import { analyzeText } from "@/lib/rules";
 import { DEMO } from "@/lib/demo";
@@ -65,7 +65,6 @@ const sample = analyzeText(DEMO.filter(([s]) => s !== "agent").map(([, t]) => t)
 export default function Hero() {
   const heroRef = useRef<HTMLElement>(null);
   const cardsRef = useRef<HTMLDivElement>(null);
-  const pointerX = useRef(0.5);
   const [menu, setMenu] = useState(false);
 
   useEffect(() => {
@@ -95,7 +94,6 @@ export default function Hero() {
       const k = 1 - Math.exp(-(idle ? 2.2 : 7) * dt);
       cur.x += (tx - cur.x) * k;
       cur.y += (ty - cur.y) * k;
-      pointerX.current = cur.x;
       hero.style.setProperty("--px", (cur.x - 0.5).toFixed(4));
       hero.style.setProperty("--py", (cur.y - 0.5).toFixed(4));
       // Cards tilt toward the cursor, measured from each card's own centre.
@@ -226,7 +224,7 @@ export default function Hero() {
       </div>
 
       <div className="hand">
-        <HandCanvas pointerX={pointerX} />
+        <PhoneMock risk={sample.risk} />
       </div>
 
       <div className="info layer" style={{ "--d": 0.45 } as React.CSSProperties}>
