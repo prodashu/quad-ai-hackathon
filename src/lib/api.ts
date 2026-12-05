@@ -247,14 +247,16 @@ export function createApi({ vaani, gemini, family: members = [], fetchImpl = fet
         const phone = saved?.phone ?? toIndianE164(body?.phone);
         if (!phone) return json({ error: "Enter a valid 10-digit Indian mobile number for your family member." }, 400);
         const family = saved?.name ?? cleanName(body?.familyName, "there");
-        const caller = cleanName(body?.callerName, "your family member");
+        const named = cleanName(body?.callerName, "");
+        const caller = named || "Your family member";
+        const them = named || "them";
         const summary = typeof body?.summary === "string" ? body.summary.replace(/[{}<>]/g, "").slice(0, 300) : "";
         const message = `${caller} is on a call with a suspected scammer and PauseLine flagged it.${summary ? " " + summary : ""}`;
         const { callId } = await vaani.callPhone({
           phone,
           name: family,
-          greeting: `Hello ${family}, this is PauseLine. ${message} Please call ${caller} right now and make sure no money is sent.`,
-          systemPrompt: `You are PauseLine, an Indian scam-prevention service, calling ${family} on behalf of ${caller}. Facts: ${message} Your only goal: make sure ${family} calls ${caller} immediately, stays calm, and helps ${caller} hang up on the scammer and not pay anything. Answer questions in at most two short sentences. Never ask for personal, bank or OTP details. If money was already sent, tell them to call 1930 now.`,
+          greeting: `Hello ${family}, this is PauseLine. ${message} Please call ${them} right now and make sure no money is sent.`,
+          systemPrompt: `You are PauseLine, an Indian scam-prevention service, calling ${family} on behalf of ${named || "a family member"}. Facts: ${message} Your only goal: make sure ${family} calls ${them} immediately, stays calm, and helps ${them} hang up on the scammer and not pay anything. Answer questions in at most two short sentences. Never ask for personal, bank or OTP details. If money was already sent, tell them to call 1930 now.`,
         });
         return json({ callId });
       } catch (err) {

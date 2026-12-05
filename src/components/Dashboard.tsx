@@ -299,7 +299,6 @@ export default function Dashboard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...who,
-          callerName: (document.getElementById("caller-name") as HTMLInputElement | null)?.value,
           summary: server?.summary || "A caller claiming to be police or CBI is pressuring them for money and secrecy.",
         }),
       });
@@ -488,16 +487,17 @@ export default function Dashboard() {
         <Panel tag="/Family alert/" id="family">
           <p className="text-xl font-medium">Don’t stay alone with this.</p>
           <p className="mt-1 text-lg text-muted">Scammers win by keeping you isolated. PauseLine can phone a family member for you right now.</p>
-          <div className="mt-4">
-            <Field id="caller-name" name="callerName" label="Your name" placeholder="e.g. Ramesh" autoComplete="name" />
-          </div>
-          {members.length > 0 && (
+          {members.length > 0 ? (
             <>
-              <ul className="mt-4 grid gap-3 sm:grid-cols-2" aria-label="Your family">
+              <ul className="mt-4 border-t border-chip-line" aria-label="Your family">
                 {members.map((m) => (
-                  <li key={m.id}>
-                    <button type="button" disabled={familyBusy} onClick={() => void callFamily({ familyId: m.id }, m.name)} className={`${btn} sq-maroon w-full`}>
-                      📞 Call {m.name} <span className="font-mono text-sm opacity-75">··{m.last4}</span>
+                  <li key={m.id} className="flex items-center justify-between gap-4 border-b border-chip-line py-3">
+                    <span>
+                      <span className="block text-xl font-medium">{m.name}</span>
+                      <span className="font-mono text-sm text-muted">+91 ••••• •{m.last4}</span>
+                    </span>
+                    <button type="button" disabled={familyBusy} onClick={() => void callFamily({ familyId: m.id }, m.name)} className="sq sq-maroon min-h-11 gap-2 px-5 text-base">
+                      📞 Call
                     </button>
                   </li>
                 ))}
@@ -509,15 +509,15 @@ export default function Dashboard() {
                 </a>
               </p>
             </>
+          ) : (
+            <form onSubmit={alertFamily} noValidate className="mt-4 grid gap-3 sm:grid-cols-2">
+              <Field id="family-name" name="familyName" label="Family member’s name" placeholder="e.g. Priya" />
+              <Field id="family-phone" name="phone" label="Their mobile number" placeholder="10-digit number" type="tel" inputMode="numeric" />
+              <button type="submit" disabled={familyBusy} className={`${btn} sq-maroon sm:col-span-2`}>
+                📞 Call my family now
+              </button>
+            </form>
           )}
-          <form onSubmit={alertFamily} noValidate className="mt-4 grid gap-3 sm:grid-cols-2">
-            {members.length > 0 && <p className="text-lg font-medium sm:col-span-2">Someone else</p>}
-            <Field id="family-name" name="familyName" label="Family member’s name" placeholder="e.g. Priya" />
-            <Field id="family-phone" name="phone" label="Their mobile number" placeholder="10-digit number" type="tel" inputMode="numeric" />
-            <button type="submit" disabled={familyBusy} className={`${btn} ${members.length ? "sq-white border border-ink" : "sq-maroon"} sm:col-span-2`}>
-              📞 Call {members.length ? "this number" : "my family now"}
-            </button>
-          </form>
           <p role="status" aria-live="polite" className="mt-2 text-lg">{familyStatus}</p>
           <div className="mt-3 flex flex-wrap gap-3">
             <a href="tel:1930" className={`${btn} sq-white border border-ink`}>Call 1930 (money lost)</a>
