@@ -73,6 +73,7 @@ export default function Dashboard() {
   const [members, setMembers] = useState<{ id: number; name: string; last4: string }[]>([]);
   const [saved, setSaved] = useState<Past[]>([]); // call history on this phone
   const [callKey, setCallKey] = useState(0); // start time of the call on the board; 0 = demo, not kept
+  const [pastView, setPastView] = useState(false); // board shows a call opened from the history
 
   // Mutable call resources live in refs so event callbacks never read stale state.
   const phaseRef = useRef<Phase>("idle");
@@ -225,6 +226,7 @@ export default function Dashboard() {
     setLines([]);
     setServer(null);
     setCallKey(Date.now());
+    setPastView(false);
     setSaved(readCalls()); // now includes the call that just ended
   }
 
@@ -252,6 +254,7 @@ export default function Dashboard() {
     if (phaseRef.current === "connecting" || phaseRef.current === "live") return;
     resetBoard();
     showBoard(c);
+    setPastView(true);
     go("ended");
     say(`Showing a past call from ${when(c.id)}, saved on this phone.`);
     document.getElementById("board")?.scrollIntoView({ behavior: "smooth" });
@@ -691,6 +694,14 @@ export default function Dashboard() {
 
       {/* ---------- live board ---------- */}
       <section id="board" aria-label="Live call analysis" className="mx-auto grid w-full max-w-7xl scroll-mt-4 gap-6 px-4 pb-24 sm:px-8 lg:grid-cols-2">
+        {pastView && (
+          <div role="status" className="flex flex-wrap items-center justify-between gap-3 bg-maroon px-6 py-4 text-cream lg:col-span-2">
+            <p className="text-lg font-medium">Past call · {when(callKey)} · saved on this phone</p>
+            <a href="#history" className="font-mono text-sm underline">
+              Back to call history
+            </a>
+          </div>
+        )}
         <Panel tag="/Live conversation/" className="lg:row-span-2">
           {lines.length === 0 ? (
             <p className="text-lg text-muted">The call appears here word by word.</p>
