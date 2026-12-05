@@ -66,9 +66,11 @@ type GenAiLike = { models: { generateContent(req: unknown): Promise<{ text?: str
 
 export type GeminiAnalyst = { enabled: boolean; analyze(transcript: string): Promise<AiAnalysis> };
 
-export function createGeminiAnalyst(opts: { apiKey?: string; model?: string; client?: GenAiLike } = {}): GeminiAnalyst {
-  const { apiKey, model = "gemini-3.5-flash-lite", client } = opts;
-  const ai: GenAiLike | null = client ?? (apiKey ? (new GoogleGenAI({ apiKey }) as unknown as GenAiLike) : null);
+export function createGeminiAnalyst(opts: { apiKey?: string; model?: string; vertexProject?: string; client?: GenAiLike } = {}): GeminiAnalyst {
+  const { apiKey, model = "gemini-3.5-flash-lite", vertexProject, client } = opts;
+  // Vertex AI signs in as the Cloud Run service account (no key to leak) and bills that project.
+  const sdk = vertexProject ? new GoogleGenAI({ vertexai: true, project: vertexProject, location: "global" }) : apiKey ? new GoogleGenAI({ apiKey }) : null;
+  const ai: GenAiLike | null = client ?? (sdk as unknown as GenAiLike | null);
 
   return {
     enabled: Boolean(ai),
