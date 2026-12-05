@@ -33,6 +33,7 @@ const input =
 
 export default function Dashboard() {
   const [phase, setPhase] = useState<Phase>("idle");
+  const [alarmOff, setAlarmOff] = useState(false);
   const [lines, setLines] = useState<Line[]>([]);
   const [server, setServer] = useState<Analysis | null>(null);
   const [status, setStatus] = useState({ text: "Ready.", error: false });
@@ -72,6 +73,26 @@ export default function Dashboard() {
       "Apps or links": server?.indicators.appsOrLinks ?? [],
     }).filter(([, v]) => v.length);
   }, [local, server]);
+
+  // Full-screen alarm, once per call, the moment the verdict turns SCAM (as Pixel Scam Detection does).
+  const alarm = verdict === "SCAM" && phase === "live" && !alarmOff;
+  useEffect(() => {
+    if (!alarm) return;
+    navigator.vibrate?.([400, 200, 400, 200, 400]);
+    try {
+      const ctx = new AudioContext();
+      [0, 0.35, 0.7].forEach((t) => {
+        const o = ctx.createOscillator();
+        o.frequency.value = 880;
+        o.connect(ctx.destination);
+        o.start(ctx.currentTime + t);
+        o.stop(ctx.currentTime + t + 0.2);
+      });
+      setTimeout(() => void ctx.close(), 1500);
+    } catch {
+      /* no audio: the screen and vibration still warn */
+    }
+  }, [alarm]);
 
   function scheduleAnalyze(force = false) {
     const a = an.current;
@@ -155,6 +176,7 @@ export default function Dashboard() {
     an.current.lastAt = 0;
     an.current.sig = "";
     an.current.len = 0;
+    setAlarmOff(false);
     linesRef.current = [];
     setLines([]);
     setServer(null);
@@ -333,6 +355,44 @@ export default function Dashboard() {
 
   return (
     <main id="main" className="bg-beige text-ink">
+      {alarm && (
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="alarm-title"
+          aria-describedby="alarm-why"
+          onKeyDown={(e) => e.key === "Escape" && setAlarmOff(true)}
+          className="fixed inset-0 z-50 grid place-items-center bg-maroon px-6 text-cream"
+        >
+          <div className="max-w-2xl text-center">
+            <p className="font-mono text-sm tracking-widest">{risk}% SCAM RISK</p>
+            <h2 id="alarm-title" className="mt-3 text-6xl leading-none tracking-[-0.05em] sm:text-8xl">
+              Hang up now.
+            </h2>
+            <p id="alarm-why" className="mt-6 text-2xl leading-snug">
+              {tactics.some((t) => t.id === "credentials" || t.id === "remote")
+                ? "Do not share any OTP. Do not install any app they name."
+                : (tactics.find((t) => t.id === "isolation") ?? tactics[0])?.fact}
+            </p>
+            <div className="mt-10 flex flex-col items-center gap-4">
+              <button
+                type="button"
+                autoFocus
+                onClick={() => {
+                  setAlarmOff(true);
+                  endCall("You hung up. Well done. Call 1930 if any money was sent.");
+                }}
+                className="sq sq-white min-h-14 px-10 text-xl"
+              >
+                I’ve hung up
+              </button>
+              <button type="button" onClick={() => setAlarmOff(true)} className="text-lg underline underline-offset-4">
+                Not a scam, keep listening
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {/* ---------- guardian: start + verdict ---------- */}
       <section id="guardian" aria-labelledby="guardian-title" className="mx-auto w-full max-w-7xl px-4 pt-20 pb-10 sm:px-8">
         <Tag>/Guardian/</Tag>
