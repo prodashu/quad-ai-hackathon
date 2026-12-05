@@ -2,6 +2,7 @@
  * PauseLine API handlers on standard Request/Response, so route files stay one line
  * and tests can inject fake Vaani, Gemini and fetch.
  */
+import { createHash, timingSafeEqual } from "node:crypto";
 import { analyzeText, scoredText, verdictFor, TACTICS, type RuleResult, type TacticHit } from "./rules.ts";
 import { CAPTION_HOSTS, HttpError, type VaaniClient } from "./vaani.ts";
 import type { AiAnalysis, GeminiAnalyst } from "./gemini.ts";
@@ -26,6 +27,11 @@ export function cleanName(input: unknown, fallback: string): string {
 
 /** Combine the instant rule result with Gemini's assessment. Safety-biased: higher risk wins. */
 export type FamilyMember = { name: string; phone: string };
+/** The owner's own verified number, called by the secret one-tap link (#guard=token). */
+export type Owner = { phone: string; token: string };
+
+const sha = (s: string) => createHash("sha256").update(s).digest();
+const sameSecret = (a: string, b: string) => timingSafeEqual(sha(a), sha(b));
 
 /** FAMILY_CONTACTS env, "Name=number,Name=number" (the owner's Vaani-verified contacts); bad entries are dropped. */
 export function parseFamily(raw: string | undefined): FamilyMember[] {
@@ -127,9 +133,9 @@ function fail(err: unknown): Response {
   return json({ error: "Something went wrong. Please try again." }, 500);
 }
 
-export type Deps = { vaani: VaaniClient | null; gemini: GeminiAnalyst; family?: FamilyMember[]; fetchImpl?: typeof fetch; now?: () => number };
+export type Deps = { vaani: VaaniClient | null; gemini: GeminiAnalyst; family?: FamilyMember[]; owner?: Owner; fetchImpl?: typeof fetch; now?: () => number };
 
-export function createApi({ vaani, gemini, family: members = [], fetchImpl = fetch, now = () => Date.now() }: Deps) {
+export function createApi({ vaani, gemini, family: members = [], owner, fetchImpl = fetch, now = () => Date.now() }: Deps) {
   const analyzeLimit = createRateLimiter(60_000, 40, now);
   const callLimit = createRateLimiter(10 * 60_000, 6, now);
   // Free-tier Gemini: global cap of 8 calls/min, and a 60 s pause after any failure (e.g. 429).
@@ -165,7 +171,11 @@ export function createApi({ vaani, gemini, family: members = [], fetchImpl = fet
       if (!vaani) return noVoice();
       try {
         const body = await readJson(req);
-        const phone = toIndianE164(body?.phone);
+        let phone: string | null;
+        if (body && "guard" in body) {
+          if (!owner || typeof body.guard !== "string" || !sameSecret(body.guard, owner.token)) return json({ error: "This PauseLine link is not valid." }, 403);
+          phone = owner.phone;
+        } else phone = toIndianE164(body?.phone);
         if (!phone) return json({ error: "Enter a valid 10-digit Indian mobile number." }, 400);
         const { callId, captionsUrl } = await vaani.callPhone({
           phone,

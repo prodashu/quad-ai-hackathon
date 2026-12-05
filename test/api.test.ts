@@ -203,3 +203,17 @@ test("alert family by id calls the stored number; unknown id is rejected", async
     assert.equal((await api.alertFamily(post("/api/alert-family", { familyId }, "2.2.2.2"))).status, 400);
   }
 });
+
+test("one-tap guard link calls the owner's saved number; a wrong or missing token is refused", async () => {
+  const { vaani, calls } = fakeVaani();
+  const owner = { phone: "+919352478931", token: "a".repeat(32) };
+  const api = createApi({ vaani, gemini: gemini(), owner });
+  assert.equal((await api.phoneSession(post("/api/session/phone", { guard: "a".repeat(32) }))).status, 200);
+  assert.equal(calls[0].phone, "+919352478931");
+  assert.equal(calls[0].systemPrompt, GUARDIAN.prompt);
+  for (const guard of ["b".repeat(32), "a", 42, ""]) {
+    assert.equal((await api.phoneSession(post("/api/session/phone", { guard }, "3.3.3.3"))).status, 403);
+  }
+  assert.equal((await createApi({ vaani, gemini: gemini() }).phoneSession(post("/p", { guard: "a".repeat(32) }, "4.4.4.4"))).status, 403);
+  assert.equal(calls.length, 1);
+});

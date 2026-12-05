@@ -181,6 +181,12 @@ export default function Dashboard() {
     const onDemo = () => startDemo();
     const onJoin = (e: Event) => startPhone(String((e as CustomEvent).detail ?? ""));
     addEventListener("pauseline:demo", onDemo);
+    // One-tap link (home-screen icon or iPhone Back Tap): PauseLine calls the owner straight away.
+    const guard = /(?:^#|&)guard=([\w-]{24,128})/.exec(location.hash)?.[1];
+    if (guard) {
+      document.getElementById("board")?.scrollIntoView();
+      void startPhone("", guard);
+    }
     addEventListener("pauseline:join", onJoin);
     return () => {
       removeEventListener("pauseline:demo", onDemo);
@@ -191,10 +197,11 @@ export default function Dashboard() {
     transcriptRef.current?.lastElementChild?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [lines]);
 
-  async function startPhone(raw: string) {
+  /** guard: the owner's secret one-tap token (#guard=…); the server then calls the owner's saved number. */
+  async function startPhone(raw: string, guard?: string) {
     if (phaseRef.current === "connecting" || phaseRef.current === "live") return;
     const phone = raw.replace(/[\s()-]/g, "");
-    if (!PHONE_RE.test(phone)) return say("Enter a valid 10-digit Indian mobile number.", true);
+    if (!guard && !PHONE_RE.test(phone)) return say("Enter a valid 10-digit Indian mobile number.", true);
     resetBoard();
     go("connecting");
     say("PauseLine is calling you. Answer, then tap Merge (or Add call) to join it to your call.");
@@ -202,7 +209,7 @@ export default function Dashboard() {
       const res = await fetch("/api/session/phone", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone }),
+        body: JSON.stringify(guard ? { guard } : { phone }),
       });
       const s = await res.json();
       if (!res.ok) throw new Error(s.error || "Could not place the call");
