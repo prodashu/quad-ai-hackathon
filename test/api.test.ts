@@ -223,3 +223,14 @@ test("one-tap guard link calls the owner's saved number; a wrong or missing toke
   assert.equal((await createApi({ vaani, gemini: gemini() }).phoneSession(post("/p", { guard: "a".repeat(32) }, "4.4.4.4"))).status, 403);
   assert.equal(calls.length, 1);
 });
+
+test("call limit counts only real calls; the owner's link is never limited", async () => {
+  const { vaani, calls } = fakeVaani();
+  const owner = { phone: "+919352478931", token: "c".repeat(32) };
+  const api = createApi({ vaani, gemini: gemini(), owner });
+  for (let i = 0; i < 10; i++) assert.equal((await api.phoneSession(post("/api/session/phone", { phone: "123" }, "4.4.4.4"))).status, 400);
+  for (let i = 0; i < 6; i++) assert.equal((await api.phoneSession(post("/api/session/phone", { phone: "9876543210" }, "4.4.4.4"))).status, 200);
+  assert.equal((await api.phoneSession(post("/api/session/phone", { phone: "9876543210" }, "4.4.4.4"))).status, 429);
+  assert.equal((await api.phoneSession(post("/api/session/phone", { guard: owner.token }, "4.4.4.4"))).status, 200);
+  assert.equal(calls.length, 7);
+});

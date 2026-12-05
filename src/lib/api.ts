@@ -167,7 +167,6 @@ export function createApi({ vaani, gemini, family: members = [], owner, fetchImp
     },
 
     async phoneSession(req: Request) {
-      if (!callLimit(clientKey(req))) return tooMany();
       if (!vaani) return noVoice();
       try {
         const body = await readJson(req);
@@ -177,6 +176,8 @@ export function createApi({ vaani, gemini, family: members = [], owner, fetchImp
           phone = owner.phone;
         } else phone = toIndianE164(body?.phone);
         if (!phone) return json({ error: "Enter a valid 10-digit Indian mobile number." }, 400);
+        // Only real call attempts count (typos don't lock out a shared venue Wi-Fi); the owner's own link is never limited.
+        if (!("guard" in body!) && !callLimit(clientKey(req))) return tooMany();
         const { callId, captionsUrl } = await vaani.callPhone({
           phone,
           name: cleanName(body?.name, "Caller"),
@@ -248,7 +249,6 @@ export function createApi({ vaani, gemini, family: members = [], owner, fetchImp
     },
 
     async alertFamily(req: Request) {
-      if (!callLimit(clientKey(req))) return tooMany();
       if (!vaani) return noVoice();
       try {
         const body = await readJson(req);
@@ -260,6 +260,7 @@ export function createApi({ vaani, gemini, family: members = [], owner, fetchImp
         }
         const phone = saved?.phone ?? toIndianE164(body?.phone);
         if (!phone) return json({ error: "Enter a valid 10-digit Indian mobile number for your family member." }, 400);
+        if (!saved && !callLimit(clientKey(req))) return tooMany();
         const family = saved?.name ?? cleanName(body?.familyName, "there");
         const named = cleanName(body?.callerName, "");
         const caller = named || "Your family member";
