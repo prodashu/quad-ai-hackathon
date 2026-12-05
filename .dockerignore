@@ -1,0 +1,12 @@
+node_modules
+.next
+.git
+.env
+.env*
+.context
+*.md
+!README.md
+Dockerfile
+.dockerignore
+.DS_Store
+.impeccable
