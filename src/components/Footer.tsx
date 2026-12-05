@@ -10,6 +10,7 @@ const COLS: { title: string; links: [string, string, ("gemini" | "vaani")?][] }[
       ["Live board", "#board"],
       ["Why it works", "#about"],
       ["Family alert", "#family"],
+      ["Lost something? Recovery steps", "#recover"],
     ],
   },
   {

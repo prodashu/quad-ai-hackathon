@@ -60,6 +60,7 @@ const MENU = [
   ["Live board", "#board"],
   ["Why it works", "#about"],
   ["Family alert", "#family"],
+  ["Lost money?", "#recover"],
 ];
 
 const sample = analyzeText(scoredText(DEMO.map(([sp, t]) => `${sp}: ${t}`)));
