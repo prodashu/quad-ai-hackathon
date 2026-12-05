@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Caveat, Inter_Tight, JetBrains_Mono } from "next/font/google";
+import Footer from "@/components/Footer";
 import "./globals.css";
 
 const sans = Inter_Tight({ variable: "--font-inter-tight", subsets: ["latin"], weight: ["400", "500", "600", "700"] });
@@ -21,12 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to main content
         </a>
         {children}
-        <footer className="bg-oxblood text-cream">
-          <div className="mx-auto max-w-6xl px-4 py-10 text-lg sm:px-6">
-            <p>Real police never arrest anyone over a video call, never ask for money &ldquo;for verification&rdquo;, and never tell you to keep it secret.</p>
-            <p className="mt-2 font-mono text-sm text-[#a8958d]">PauseLine stores nothing. Built for PromptWars x Quad AI with Gemini and Vaani Voice AI.</p>
-          </div>
-        </footer>
+        <Footer />
       </body>
     </html>
   );
