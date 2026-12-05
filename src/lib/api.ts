@@ -6,6 +6,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { analyzeText, scoredText, verdictFor, TACTICS, type RuleResult, type TacticHit } from "./rules.ts";
 import { CAPTION_HOSTS, HttpError, type VaaniClient } from "./vaani.ts";
 import type { AiAnalysis, GeminiAnalyst } from "./gemini.ts";
+import { fenceTranscript, groundAnalysis, looksLikeInjection } from "./aiguard.ts";
 
 const MAX_TRANSCRIPT = 20_000;
 const MAX_BODY = 64_000;
@@ -250,9 +251,12 @@ export function createApi({ vaani, gemini, family: members = [], owner, fetchImp
       const rules = analyzeText(scoredText(transcript.split("\n")));
       let ai: AiAnalysis | null = null;
       let warning: string | undefined;
-      if (gemini.enabled && now() >= geminiPausedUntil && geminiGate("gemini")) {
+      if (looksLikeInjection(transcript)) {
+        // The caller is talking to the AI. Never forward it; the rule engine still scores the call.
+        warning = "Someone on the call tried to give orders to the AI. Ignored; showing the rule-based result.";
+      } else if (gemini.enabled && now() >= geminiPausedUntil && geminiGate("gemini")) {
         try {
-          ai = await gemini.analyze(transcript);
+          ai = groundAnalysis(await gemini.analyze(fenceTranscript(transcript)), transcript);
         } catch (err) {
           geminiPausedUntil = now() + 60_000;
           warning = "AI analyst unavailable; showing instant rule-based result.";
